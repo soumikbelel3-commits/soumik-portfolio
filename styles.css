@@ -1,47 +1,43 @@
 /* ==========================================================================
    Soumik Belel — portfolio
-   Design system: neutral near-black surfaces, alpha hairlines, one cyan accent.
+   Design system: graphite surfaces, soft hairlines, one cool mint accent.
    ========================================================================== */
 
 :root {
-    /* Surfaces — neutral, zero blue cast */
-    --bg-base:       #08080A;
-    --bg-raised:     #0D0D10;
-    --bg-card:       #111114;
-    --bg-card-hover: #17171B;
-    --bg-overlay:    #1A1A1F;
+    /* Surfaces — deep graphite with a restrained cool undertone */
+    --bg-base:       #0B0F10;
+    --bg-raised:     #101516;
+    --bg-card:       #141B1C;
+    --bg-card-hover: #1A2324;
+    --bg-overlay:    #202A2B;
 
     /* Hairlines are alpha, not solid hex — this is what keeps edges light */
-    --line:          rgba(255, 255, 255, 0.07);
-    --line-strong:   rgba(255, 255, 255, 0.12);
-    --line-accent:   rgba(240, 180, 41, 0.35);
+    --line:          rgba(226, 241, 236, 0.08);
+    --line-strong:   rgba(226, 241, 236, 0.14);
+    --line-accent:   rgba(137, 205, 184, 0.34);
 
-    /* Text — neutral zinc. Ratios below are worst-case, measured against the
-       LIGHTEST surface in the system (--bg-card-hover), not the page background,
-       because most small text sits inside a card. All three pass WCAG AA. */
-    --text-hi:   #F4F4F5;   /* 17.15 — titles, values, names        */
-    --text-mid:  #A1A1AA;   /*  7.36 — body prose                   */
-    --text-lo:   #8B8B95;   /*  5.30 — labels, meta, tags, captions */
+    /* Text — cool neutrals with enough contrast for content and supporting labels. */
+    --text-hi:   #F2F6F4;
+    --text-mid:  #B0BCB8;
+    --text-lo:   #94A39E;
     --text-dim:  #52525B;   /*  2.44 — ORNAMENT ONLY. Never on text
                                a reader has to read. Kept only so a
                                stray var() still resolves. */
 
-    /* Accent — amber gold, dominant. Deliberately 159° from Omni Terminal's
-       azure (#4CC2FF) so the two projects read as separate brands. Contrast
-       is 10.73 on the page and 9.30 on the lightest surface: AA everywhere. */
-    --ac:        #F0B429;
-    --ac-soft:   rgba(240, 180, 41, 0.14);
-    --ac-glow:   rgba(240, 180, 41, 0.30);
-    --ac-bright: #F7C846;   /* hover brighten */
-    --on-ac:     #140E02;   /* warm near-black label on a solid accent fill */
+    /* Accent — soft mint for a calm, technical point of focus. */
+    --ac:        #89CDB8;
+    --ac-soft:   rgba(137, 205, 184, 0.12);
+    --ac-glow:   rgba(137, 205, 184, 0.23);
+    --ac-bright: #A1DDCA;
+    --on-ac:     #0B1714;
 
     /* Stage hues — used ONLY to differentiate the five career stages
        and their matching skill clusters. Never general decoration. */
-    --hue-1: #F0B429;  /* Data Analyst        */
-    --hue-2: #A78BFA;  /* Data Scientist      */
-    --hue-3: #34D399;  /* Data Engineer       */
-    --hue-4: #38BDF8;  /* Big Data Specialist */
-    --hue-5: #F472B6;  /* AI Engineer         */
+    --hue-1: #89CDB8;  /* Data Analyst        */
+    --hue-2: #A9A2D0;  /* Data Scientist      */
+    --hue-3: #79B99A;  /* Data Engineer       */
+    --hue-4: #79B7C9;  /* Big Data Specialist */
+    --hue-5: #C08DAA;  /* AI Engineer         */
 
     /* Type scale — 16px root. 12px is the floor; there is deliberately no 11px
        step, because an unused escape hatch will get used. */
@@ -71,10 +67,10 @@
     --font-sans:    'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-display: 'Space Grotesk', 'Inter', sans-serif;
 
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 16px;
-    --radius-xl: 22px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 24px;
 
     --t-fast:   150ms cubic-bezier(0.4, 0, 0.2, 1);
     --t-normal: 260ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -166,18 +162,18 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     z-index: 0;
 }
 
-/* One soft cyan wash, top-centre */
+/* Soft mint and slate washes keep the canvas atmospheric, not busy. */
 .bg-glow {
     background:
-        radial-gradient(760px 420px at 50% -8%, rgba(240, 180, 41, 0.10), transparent 70%),
-        radial-gradient(1100px 700px at 50% 0%, rgba(240, 180, 41, 0.04), transparent 75%);
+        radial-gradient(720px 440px at 70% -10%, rgba(137, 205, 184, 0.09), transparent 72%),
+        radial-gradient(900px 640px at 10% 8%, rgba(121, 183, 201, 0.035), transparent 75%);
 }
 
 /* Fine grid, dissolved by a radial mask so it never reads as a spreadsheet */
 .bg-grid {
     background-image:
-        repeating-linear-gradient(to right,  rgba(255,255,255,0.025) 0 1px, transparent 1px 64px),
-        repeating-linear-gradient(to bottom, rgba(255,255,255,0.025) 0 1px, transparent 1px 64px);
+        repeating-linear-gradient(to right,  rgba(226,241,236,0.016) 0 1px, transparent 1px 72px),
+        repeating-linear-gradient(to bottom, rgba(226,241,236,0.016) 0 1px, transparent 1px 72px);
     -webkit-mask-image: radial-gradient(ellipse 90% 55% at 50% 0%, #000 10%, transparent 72%);
     mask-image: radial-gradient(ellipse 90% 55% at 50% 0%, #000 10%, transparent 72%);
 }
@@ -189,24 +185,24 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     display: block;
     border-radius: 50%;
     filter: blur(120px);
-    opacity: 0.5;
+    opacity: 0.34;
 }
 .bg-aurora span:nth-child(1) {
     width: 520px; height: 520px;
     top: -160px; left: 8%;
-    background: radial-gradient(circle, rgba(240, 180, 41, 0.16), transparent 70%);
+    background: radial-gradient(circle, rgba(137, 205, 184, 0.14), transparent 70%);
 }
 .bg-aurora span:nth-child(2) {
     width: 460px; height: 460px;
     top: 4%; right: 6%;
-    background: radial-gradient(circle, rgba(139, 92, 246, 0.10), transparent 70%);
+    background: radial-gradient(circle, rgba(121, 183, 201, 0.09), transparent 70%);
 }
 .bg-aurora span:nth-child(3) {
     width: 420px; height: 420px;
     top: 38%; left: 36%;
     background: radial-gradient(circle, rgba(52, 211, 153, 0.06), transparent 70%);
     background: radial-gradient(circle, color-mix(in srgb, var(--hue-3) 6%, transparent), transparent 70%);
-    opacity: 0.4;
+    opacity: 0.28;
 }
 
 /* Cursor glow. A soft amber pool that trails the pointer; JS moves it with
@@ -228,7 +224,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 /* Film grain */
 .bg-grain {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    opacity: 0.035;
+    opacity: 0.018;
     mix-blend-mode: overlay;
 }
 
@@ -240,15 +236,15 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 
 @keyframes drift-a {
     from { transform: translate3d(0, 0, 0) scale(1); }
-    to   { transform: translate3d(130px, 80px, 0) scale(1.14); }
+    to   { transform: translate3d(58px, 38px, 0) scale(1.08); }
 }
 @keyframes drift-b {
     from { transform: translate3d(0, 0, 0) scale(1.08); }
-    to   { transform: translate3d(-110px, 60px, 0) scale(1); }
+    to   { transform: translate3d(-44px, 28px, 0) scale(1); }
 }
 @keyframes drift-c {
     from { transform: translate3d(0, 0, 0) scale(1); }
-    to   { transform: translate3d(-90px, -70px, 0) scale(1.18); }
+    to   { transform: translate3d(-34px, -26px, 0) scale(1.08); }
 }
 
 /* Everything above the ambient layers. .footer is listed explicitly because it
@@ -511,7 +507,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .nav-cmd-trigger:hover {
     color: var(--text-hi);
     border-color: var(--line-accent);
-    background: rgba(240, 180, 41, 0.08);
+    background: rgba(137, 205, 184, 0.08);
 }
 .cmd-k-kbd {
     display: inline-flex;
@@ -912,7 +908,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .t-chip:hover {
     color: var(--ac);
     border-color: var(--line-accent);
-    background: rgba(240, 180, 41, 0.1);
+    background: rgba(137, 205, 184, 0.1);
 }
 
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
@@ -1119,7 +1115,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     position: relative;
     height: 116px;
     padding: 0;
-    background: radial-gradient(ellipse at 50% 60%, rgba(240, 180, 41, 0.03) 0%, rgba(8, 8, 10, 0.85) 85%);
+    background: radial-gradient(ellipse at 50% 60%, rgba(137, 205, 184, 0.03) 0%, rgba(11, 15, 16, 0.85) 85%);
     overflow: hidden;
 }
 .snapshot-visual canvas {
@@ -1442,7 +1438,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .stage:hover .stage-dot { border-color: rgba(255, 255, 255, 0.45); }
 .stage.is-active .stage-dot {
     border-color: var(--ac);
-    box-shadow: 0 0 0 4px rgba(240, 180, 41, 0.12);
+    box-shadow: 0 0 0 4px rgba(137, 205, 184, 0.12);
 }
 .stage.is-active[data-state="current"] .stage-dot { background: var(--ac); }
 
@@ -1665,7 +1661,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .chip-tool:hover {
     border-color: var(--line-accent);
     color: var(--ac);
-    background: rgba(240, 180, 41, 0.08);
+    background: rgba(137, 205, 184, 0.08);
 }
 @media (hover: hover) and (pointer: fine) {
     .chip-tool:hover {
@@ -1676,7 +1672,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .chip-tool.is-highlighted {
     border-color: var(--ac) !important;
     color: var(--text-hi) !important;
-    background: rgba(240, 180, 41, 0.18) !important;
+    background: rgba(137, 205, 184, 0.18) !important;
     box-shadow: 0 0 20px -2px var(--ac-glow), 0 0 0 1px var(--ac) inset !important;
     transform: translateY(-2px) scale(1.04) !important;
     z-index: 2;
@@ -1715,8 +1711,8 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .chip-tool:hover .chip-badge,
 .chip-tool.is-highlighted .chip-badge {
     color: var(--ac);
-    border-color: rgba(240, 180, 41, 0.35);
-    background: rgba(240, 180, 41, 0.12);
+    border-color: rgba(137, 205, 184, 0.35);
+    background: rgba(137, 205, 184, 0.12);
 }
 
 /* ==========================================================================
@@ -1777,7 +1773,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     width: 9px; height: 9px;
     border-radius: 50%;
     background: var(--ac);
-    box-shadow: 0 0 0 4px rgba(240, 180, 41, 0.12), 0 0 14px var(--ac-glow);
+    box-shadow: 0 0 0 4px rgba(137, 205, 184, 0.12), 0 0 14px var(--ac-glow);
 }
 
 .exp-body {
@@ -1890,7 +1886,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .exp-impact-pill:hover {
     border-color: var(--line-accent);
-    background: rgba(240, 180, 41, 0.05);
+    background: rgba(137, 205, 184, 0.05);
 }
 .impact-val {
     font-family: var(--font-display);
@@ -2013,7 +2009,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     font-size: var(--fs-2xs);
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 4px 20px rgba(240, 180, 41, 0.4);
+    box-shadow: 0 4px 20px rgba(137, 205, 184, 0.4);
     transform: translateY(4px);
     transition: all var(--t-fast);
 }
@@ -2238,7 +2234,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     padding: var(--sp-section) 0;
     border-top: 1px solid var(--line);
     position: relative;
-    background: radial-gradient(800px 400px at 50% 0%, rgba(240, 180, 41, 0.03), transparent 70%);
+    background: radial-gradient(800px 400px at 50% 0%, rgba(137, 205, 184, 0.03), transparent 70%);
 }
 
 .skills-kicker {
@@ -2283,7 +2279,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     transition: all var(--t-fast);
 }
 .skills-roadmap-link:hover {
-    background: rgba(240, 180, 41, 0.1);
+    background: rgba(137, 205, 184, 0.1);
     border-color: var(--line-accent);
     color: var(--ac);
     box-shadow: 0 0 20px -4px var(--ac-glow);
@@ -2468,7 +2464,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .constellation-reset:hover {
     color: var(--ac);
     border-color: var(--line-accent);
-    background: rgba(240, 180, 41, 0.08);
+    background: rgba(137, 205, 184, 0.08);
     box-shadow: 0 0 12px -2px var(--ac-glow);
 }
 .constellation-reset svg {
@@ -2525,10 +2521,10 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     font-weight: 600;
     letter-spacing: 0.08em;
     color: var(--ac);
-    background: rgba(240, 180, 41, 0.1);
+    background: rgba(137, 205, 184, 0.1);
     padding: 2px 7px;
     border-radius: 4px;
-    border: 1px solid rgba(240, 180, 41, 0.2);
+    border: 1px solid rgba(137, 205, 184, 0.2);
 }
 .hud-state {
     font-family: var(--font-mono);
@@ -2636,7 +2632,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .skills-search-input:focus {
     background: rgba(255, 255, 255, 0.06);
     border-color: var(--line-accent);
-    box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.12);
+    box-shadow: 0 0 0 3px rgba(137, 205, 184, 0.12);
 }
 .skills-search-clear {
     position: absolute;
@@ -2684,7 +2680,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     background: rgba(255, 255, 255, 0.06);
 }
 .q-filter-btn.is-active {
-    background: rgba(240, 180, 41, 0.14);
+    background: rgba(137, 205, 184, 0.14);
     border-color: var(--line-accent);
     color: var(--ac);
     box-shadow: 0 0 12px -2px var(--ac-glow);
@@ -2832,7 +2828,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(400px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(240, 180, 41, 0.09), transparent 65%);
+    background: radial-gradient(400px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(137, 205, 184, 0.09), transparent 65%);
     opacity: 0;
     transition: opacity var(--t-fast);
     pointer-events: none;
@@ -2852,7 +2848,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     position: relative;
     grid-column: span 3;
     background:
-        radial-gradient(760px 200px at 0% 0%, rgba(240, 180, 41, 0.09), transparent 70%),
+        radial-gradient(760px 200px at 0% 0%, rgba(137, 205, 184, 0.09), transparent 70%),
         var(--bg-card);
 }
 .proj-card-feature .proj-title { font-size: var(--fs-xl); }
@@ -2924,8 +2920,8 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     color: var(--ac);
     padding: 2px 7px;
     border-radius: 4px;
-    background: rgba(240, 180, 41, 0.08);
-    border: 1px solid rgba(240, 180, 41, 0.2);
+    background: rgba(137, 205, 184, 0.08);
+    border: 1px solid rgba(137, 205, 184, 0.2);
     font-weight: 500;
 }
 
@@ -3031,7 +3027,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .footer {
     padding: var(--sp-section) 0 var(--sp-7);
     border-top: 1px solid var(--line);
-    background: radial-gradient(900px 380px at 50% 100%, rgba(240, 180, 41, 0.06), transparent 70%);
+    background: radial-gradient(900px 380px at 50% 100%, rgba(137, 205, 184, 0.06), transparent 70%);
 }
 
 .footer-title {
@@ -3219,6 +3215,101 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     opacity: 0.7;
     pointer-events: none;
     z-index: 1;
+}
+
+/* ========================================================================
+   Visual refresh — calmer surfaces, clearer hierarchy, quieter interaction
+   ======================================================================== */
+body {
+    background-image: linear-gradient(180deg, rgba(18, 30, 29, 0.2), transparent 36rem);
+}
+
+.bg-spotlight.is-on { opacity: 0.24; }
+.bg-glow { opacity: 0.78; }
+.bg-grid {
+    -webkit-mask-image: radial-gradient(ellipse 78% 48% at 72% 0%, #000 4%, transparent 74%);
+    mask-image: radial-gradient(ellipse 78% 48% at 72% 0%, #000 4%, transparent 74%);
+}
+
+.navbar {
+    background: rgba(11, 15, 16, 0.78);
+    backdrop-filter: blur(20px) saturate(125%);
+    -webkit-backdrop-filter: blur(20px) saturate(125%);
+}
+.navbar.is-scrolled { background: rgba(11, 15, 16, 0.92); }
+@media (min-width: 901px) {
+    .navbar.is-scrolled .nav-container {
+        background-color: rgba(16, 21, 22, 0.9);
+        box-shadow: 0 12px 36px -20px rgba(0, 0, 0, 0.82);
+    }
+}
+
+.hero {
+    background: radial-gradient(ellipse 52% 48% at 92% 45%, rgba(121, 183, 201, 0.045), transparent 75%);
+}
+.hero-title {
+    max-width: 15ch;
+    font-size: clamp(2.6rem, 5.2vw, 4.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.045em;
+}
+.hero-highlight::after { opacity: 0.15; height: 0.065em; }
+.hero-subtitle { max-width: 54ch; color: #B8C4C0; }
+.hero-buttons { gap: 10px; }
+.btn { transition-duration: var(--t-normal); }
+.btn-primary { box-shadow: 0 6px 22px -14px var(--ac-glow); }
+.btn-primary:hover, .btn-secondary:hover { transform: translateY(-1px); }
+.btn-primary:hover { box-shadow: 0 8px 24px -14px var(--ac-glow); }
+
+.hero-terminal {
+    background: rgba(16, 22, 23, 0.76);
+    border-color: rgba(226, 241, 236, 0.11);
+    box-shadow: 0 18px 42px -28px rgba(0, 0, 0, 0.9), inset 0 1px rgba(255, 255, 255, 0.035);
+}
+.terminal-quick-actions { background: rgba(0, 0, 0, 0.16); }
+.profile-card, .panel, .proj-card, .cred-block, .stage-panel, .exp-item,
+.bento-card, .constellation-hud {
+    border-color: rgba(226, 241, 236, 0.09);
+    box-shadow: 0 16px 38px -32px rgba(0, 0, 0, 0.9);
+}
+.panel, .profile-card, .proj-card { background-color: rgba(20, 27, 28, 0.84); }
+.snapshot::before, .feature-ring { display: none; }
+.snapshot-visual {
+    background: radial-gradient(ellipse at 58% 52%, rgba(137, 205, 184, 0.055), rgba(11, 15, 16, 0.62) 82%);
+}
+.snapshot-stack-nav { background: rgba(255, 255, 255, 0.018); }
+.stack-tab.is-active { box-shadow: none; }
+.profile-ring { opacity: 0.34; }
+
+.stats-bar { background: rgba(255, 255, 255, 0.008); }
+.stat-item { padding-top: 30px; padding-bottom: 30px; }
+.stat-label { color: var(--text-lo); }
+.section-title { letter-spacing: -0.04em; }
+.section-lede { color: var(--text-mid); }
+.proj-grid { gap: 18px; }
+.proj-card {
+    border-radius: var(--radius-lg);
+    box-shadow: 0 18px 42px -34px rgba(0, 0, 0, 0.95);
+    transition: border-color var(--t-normal), background var(--t-normal), translate 320ms var(--ease-out), box-shadow var(--t-normal);
+}
+.proj-card::before { opacity: 0 !important; }
+.proj-card:hover {
+    border-color: rgba(137, 205, 184, 0.25);
+    box-shadow: 0 22px 44px -32px rgba(0, 0, 0, 0.95);
+    translate: 0 -2px;
+}
+.proj-card-feature {
+    background: radial-gradient(720px 220px at 0% 0%, rgba(137, 205, 184, 0.065), transparent 72%), var(--bg-card);
+}
+.cmd-palette-modal, .project-modal-card { background-color: var(--bg-raised); }
+.footer {
+    background: radial-gradient(840px 320px at 50% 100%, rgba(137, 205, 184, 0.045), transparent 72%);
+}
+
+@media (max-width: 640px) {
+    .hero-title { font-size: clamp(2.45rem, 10vw, 3.5rem); }
+    .snapshot-visual { display: block; height: 94px; }
+    .stat-item { padding-top: 22px; padding-bottom: 22px; }
 }
 
 /* ==========================================================================
@@ -3459,7 +3550,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     border-radius: var(--radius-lg);
     box-shadow: 0 32px 80px -20px rgba(0, 0, 0, 0.9),
                 inset 0 1px 1px rgba(255, 255, 255, 0.12),
-                0 0 0 1px rgba(240, 180, 41, 0.15);
+                0 0 0 1px rgba(137, 205, 184, 0.15);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -3568,7 +3659,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .cmd-item.is-selected,
 .cmd-item:hover {
-    background: rgba(240, 180, 41, 0.12);
+    background: rgba(137, 205, 184, 0.12);
     color: var(--text-hi);
 }
 .cmd-item.is-selected .cmd-item-icon,
@@ -3923,7 +4014,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     -webkit-backdrop-filter: blur(16px);
     border: 1px solid var(--line-strong);
     box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.8),
-                0 0 0 1px rgba(240, 180, 41, 0.25);
+                0 0 0 1px rgba(137, 205, 184, 0.25);
     color: var(--text-hi);
     font-size: var(--fs-xs);
     font-weight: 500;
@@ -3998,7 +4089,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
         align-items: stretch;
         gap: 2px;
         padding: 14px 24px 20px;
-        background: rgba(8, 8, 10, 0.97);
+        background: rgba(11, 15, 16, 0.97);
         backdrop-filter: blur(18px);
         -webkit-backdrop-filter: blur(18px);
         border-bottom: 1px solid var(--line);
@@ -4030,7 +4121,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     .hero-sidebar { order: -1; flex-direction: row; flex-wrap: wrap; gap: 12px; }
     .profile-card { flex: 1 1 240px; }
     .snapshot { flex: 1 1 260px; }
-    .snapshot-visual { display: none; }
+    .snapshot-visual { display: block; height: 94px; }
 
     .stats-container { grid-template-columns: repeat(2, 1fr); }
     .stat-item:nth-child(2n + 1) { border-left: none; }

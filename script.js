@@ -123,11 +123,11 @@ function initSpiralCanvas() {
     let W = 0, H = 0, time = 0;
     let pointerX = -1000, pointerY = -1000;
 
-    const ac = token('--ac', '#F0B429');
-    const cStream = token('--hue-4', '#38BDF8');   // Cyan: Streaming / Kafka / Big Data
-    const cCompute = token('--ac', '#F0B429');     // Amber: Spark / Compute / Lakehouse
-    const cNeural = token('--hue-5', '#F472B6');    // Pink/Rose: PyTorch / Neural Nets
-    const cViolet = token('--hue-2', '#A78BFA');    // Violet: Transformer / LLMs
+    const ac = token('--ac', '#89CDB8');
+    const cStream = token('--hue-4', '#79B7C9');   // Streaming / Kafka / Big Data
+    const cCompute = token('--ac', '#89CDB8');     // Spark / Compute / Lakehouse
+    const cNeural = token('--hue-5', '#C08DAA');   // PyTorch / Neural Nets
+    const cViolet = token('--hue-2', '#A9A2D0');   // Transformer / LLMs
 
     // Track mouse over canvas
     canvas.addEventListener('mousemove', (e) => {
@@ -292,7 +292,7 @@ function initSpiralCanvas() {
             const px = nFrom.x + (nTo.x - nFrom.x) * segT;
             const py = nFrom.y + (nTo.y - nFrom.y) * segT;
 
-            // Packet color shifts from Big Data Cyan -> Amber Lakehouse -> Neural Rose
+            // Packet color shifts from data streams to model inference.
             let pColor = cStream;
             if (p.progress > 0.35 && p.progress <= 0.7) {
                 pColor = cCompute;
@@ -460,11 +460,11 @@ function initSkillsConstellation() {
     const ctx = canvas.getContext('2d');
 
     const CLUSTERS = [
-        { key: 'analytics',   label: 'Analytics',  hue: token('--hue-1', '#F0B429'), stage: '01', role: 'Data Analyst', desc: 'Core analytical pipelines, statistical reporting, SQL modeling & executive BI' },
-        { key: 'science',     label: 'Science',    hue: token('--hue-2', '#A78BFA'), stage: '02', role: 'Data Scientist', desc: 'Supervised/unsupervised statistical machine learning, churn prediction & predictive inference' },
-        { key: 'engineering', label: 'Data Eng',   hue: token('--hue-3', '#34D399'), stage: '03', role: 'Data Engineer', desc: 'Relational data modeling, asynchronous REST microservices & low-latency caching' },
-        { key: 'bigdata',     label: 'Big Data',   hue: token('--hue-4', '#38BDF8'), stage: '04', role: 'Big Data Specialist', desc: 'Distributed computing, real-time event streaming, modern analytics engineering & cloud data lakes' },
-        { key: 'ai',          label: 'AI & ML',    hue: token('--hue-5', '#F472B6'), stage: '05', role: 'AI/ML Engineer', desc: 'Deep neural networks, foundation transformer models, tensor math & agentic RAG' }
+        { key: 'analytics',   label: 'Analytics',  hue: token('--hue-1', '#89CDB8'), stage: '01', role: 'Data Analyst', desc: 'Core analytical pipelines, statistical reporting, SQL modeling & executive BI' },
+        { key: 'science',     label: 'Science',    hue: token('--hue-2', '#A9A2D0'), stage: '02', role: 'Data Scientist', desc: 'Supervised/unsupervised statistical machine learning, churn prediction & predictive inference' },
+        { key: 'engineering', label: 'Data Eng',   hue: token('--hue-3', '#79B99A'), stage: '03', role: 'Data Engineer', desc: 'Relational data modeling, asynchronous REST microservices & low-latency caching' },
+        { key: 'bigdata',     label: 'Big Data',   hue: token('--hue-4', '#79B7C9'), stage: '04', role: 'Big Data Specialist', desc: 'Distributed computing, real-time event streaming, modern analytics engineering & cloud data lakes' },
+        { key: 'ai',          label: 'AI & ML',    hue: token('--hue-5', '#C08DAA'), stage: '05', role: 'AI/ML Engineer', desc: 'Deep neural networks, foundation transformer models, tensor math & agentic RAG' }
     ];
 
     const TOOLS = {
@@ -599,6 +599,8 @@ function initSkillsConstellation() {
     const hudDesc = document.getElementById('hudDesc');
     const hudMeta = document.getElementById('hudMeta');
     const nodeCountEl = document.getElementById('constellationNodeCount');
+    const ownedStatus = token('--hue-3', '#79B99A');
+    const pipelineStatus = token('--ac', '#89CDB8');
 
     function updateHud(n) {
         if (!hudCard) return;
@@ -606,9 +608,10 @@ function initSkillsConstellation() {
             if (hudStage) hudStage.textContent = n.hub ? `STAGE ${n.stage} · HUB` : `STAGE ${n.stage} · ${n.cluster.toUpperCase()}`;
             if (hudStatus) {
                 hudStatus.textContent = n.owned ? 'PRODUCTION' : 'IN PIPELINE';
-                hudStatus.style.color = n.owned ? '#34D399' : '#F0B429';
-                hudStatus.style.borderColor = n.owned ? 'rgba(52, 211, 153, 0.3)' : 'rgba(240, 180, 41, 0.3)';
-                hudStatus.style.background = n.owned ? 'rgba(52, 211, 153, 0.12)' : 'rgba(240, 180, 41, 0.12)';
+                const statusColor = n.owned ? ownedStatus : pipelineStatus;
+                hudStatus.style.color = statusColor;
+                hudStatus.style.borderColor = rgba(statusColor, 0.3);
+                hudStatus.style.background = rgba(statusColor, 0.12);
             }
             if (hudTitle) hudTitle.textContent = n.label;
             if (hudDesc) hudDesc.textContent = n.desc || n.sub;
@@ -622,9 +625,9 @@ function initSkillsConstellation() {
             if (hudStage) hudStage.textContent = focused ? `STAGE · ${focused.toUpperCase()}` : 'TOPOLOGY OVERVIEW';
             if (hudStatus) {
                 hudStatus.textContent = 'ONLINE';
-                hudStatus.style.color = '#34D399';
-                hudStatus.style.borderColor = 'rgba(52, 211, 153, 0.3)';
-                hudStatus.style.background = 'rgba(52, 211, 153, 0.12)';
+                hudStatus.style.color = ownedStatus;
+                hudStatus.style.borderColor = rgba(ownedStatus, 0.3);
+                hudStatus.style.background = rgba(ownedStatus, 0.12);
             }
             if (hudTitle) hudTitle.textContent = focused ? CLUSTERS.find(c => c.key === focused)?.label + ' Network' : 'Interactive Topology';
             if (hudDesc) {
@@ -1000,10 +1003,10 @@ function initSkillsConstellation() {
         c.closePath();
     }
 
-    const TEXT_HI = token('--text-hi', '#F4F4F5');
-    const TEXT_MID = token('--text-mid', '#A1A1AA');
-    const TEXT_LO = token('--text-lo', '#8B8B95');
-    const ACCENT = token('--ac', '#F0B429');
+    const TEXT_HI = token('--text-hi', '#F2F6F4');
+    const TEXT_MID = token('--text-mid', '#B0BCB8');
+    const TEXT_LO = token('--text-lo', '#94A39E');
+    const ACCENT = token('--ac', '#89CDB8');
 
     function bloom() {
         const cx = W / 2, cyy = H / 2;
