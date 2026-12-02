@@ -46,5 +46,6 @@ Any static host works (GitHub Pages, Netlify, Vercel, Cloudflare Pages). Keep th
 
 ```
 index.html  projects.html  styles.css  script.js
+portrait-dithered.png  portrait-avatar-dithered.png
 profile pic.jpg  Soumik_resume.pdf  resume-preview-1.png
 ```

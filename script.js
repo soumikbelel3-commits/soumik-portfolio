@@ -123,11 +123,11 @@ function initSpiralCanvas() {
     let W = 0, H = 0, time = 0;
     let pointerX = -1000, pointerY = -1000;
 
-    const ac = token('--ac', '#89CDB8');
-    const cStream = token('--hue-4', '#79B7C9');   // Streaming / Kafka / Big Data
-    const cCompute = token('--ac', '#89CDB8');     // Spark / Compute / Lakehouse
-    const cNeural = token('--hue-5', '#C08DAA');   // PyTorch / Neural Nets
-    const cViolet = token('--hue-2', '#A9A2D0');   // Transformer / LLMs
+    const ac = token('--ac', '#FF1A14');
+    const cStream = token('--hue-4', '#94A3B8');   // Streaming / Kafka / Big Data
+    const cCompute = token('--hue-2', '#FFE600');  // Spark / Compute / Lakehouse
+    const cNeural = token('--hue-5', '#FF2A1F');   // PyTorch / Neural Nets
+    const cViolet = token('--hue-1', '#FFFFFF');   // Transformer / LLMs
 
     // Track mouse over canvas
     canvas.addEventListener('mousemove', (e) => {
@@ -460,11 +460,11 @@ function initSkillsConstellation() {
     const ctx = canvas.getContext('2d');
 
     const CLUSTERS = [
-        { key: 'analytics',   label: 'Analytics',  hue: token('--hue-1', '#89CDB8'), stage: '01', role: 'Data Analyst', desc: 'Core analytical pipelines, statistical reporting, SQL modeling & executive BI' },
-        { key: 'science',     label: 'Science',    hue: token('--hue-2', '#A9A2D0'), stage: '02', role: 'Data Scientist', desc: 'Supervised/unsupervised statistical machine learning, churn prediction & predictive inference' },
-        { key: 'engineering', label: 'Data Eng',   hue: token('--hue-3', '#79B99A'), stage: '03', role: 'Data Engineer', desc: 'Relational data modeling, asynchronous REST microservices & low-latency caching' },
-        { key: 'bigdata',     label: 'Big Data',   hue: token('--hue-4', '#79B7C9'), stage: '04', role: 'Big Data Specialist', desc: 'Distributed computing, real-time event streaming, modern analytics engineering & cloud data lakes' },
-        { key: 'ai',          label: 'AI & ML',    hue: token('--hue-5', '#C08DAA'), stage: '05', role: 'AI/ML Engineer', desc: 'Deep neural networks, foundation transformer models, tensor math & agentic RAG' }
+        { key: 'analytics',   label: 'Analytics',  hue: token('--hue-1', '#FFFFFF'), stage: '01', role: 'Data Analyst', desc: 'Core analytical pipelines, statistical reporting, SQL modeling & executive BI' },
+        { key: 'science',     label: 'Science',    hue: token('--hue-2', '#FFE600'), stage: '02', role: 'Data Scientist', desc: 'Supervised/unsupervised statistical machine learning, churn prediction & predictive inference' },
+        { key: 'engineering', label: 'Data Eng',   hue: token('--hue-3', '#D4D4D8'), stage: '03', role: 'Data Engineer', desc: 'Relational data modeling, asynchronous REST microservices & low-latency caching' },
+        { key: 'bigdata',     label: 'Big Data',   hue: token('--hue-4', '#94A3B8'), stage: '04', role: 'Big Data Specialist', desc: 'Distributed computing, real-time event streaming, modern analytics engineering & cloud data lakes' },
+        { key: 'ai',          label: 'AI & ML',    hue: token('--hue-5', '#FF2A1F'), stage: '05', role: 'AI/ML Engineer', desc: 'Deep neural networks, foundation transformer models, tensor math & agentic RAG' }
     ];
 
     const TOOLS = {
@@ -599,8 +599,8 @@ function initSkillsConstellation() {
     const hudDesc = document.getElementById('hudDesc');
     const hudMeta = document.getElementById('hudMeta');
     const nodeCountEl = document.getElementById('constellationNodeCount');
-    const ownedStatus = token('--hue-3', '#79B99A');
-    const pipelineStatus = token('--ac', '#89CDB8');
+    const ownedStatus = token('--hue-1', '#FFFFFF');
+    const pipelineStatus = token('--ac', '#FF1A14');
 
     function updateHud(n) {
         if (!hudCard) return;
@@ -1003,10 +1003,10 @@ function initSkillsConstellation() {
         c.closePath();
     }
 
-    const TEXT_HI = token('--text-hi', '#F2F6F4');
-    const TEXT_MID = token('--text-mid', '#B0BCB8');
-    const TEXT_LO = token('--text-lo', '#94A39E');
-    const ACCENT = token('--ac', '#89CDB8');
+    const TEXT_HI = token('--text-hi', '#FFFFFF');
+    const TEXT_MID = token('--text-mid', '#B8B8C2');
+    const TEXT_LO = token('--text-lo', '#8E8E99');
+    const ACCENT = token('--ac', '#FF1A14');
 
     function bloom() {
         const cx = W / 2, cyy = H / 2;
@@ -1291,8 +1291,8 @@ function initSkillsConstellation() {
                 const clampedX = Math.max(4, Math.min(W - pillW - 4, pillX));
 
                 ctx.save();
-                roundRect(ctx, clampedX, pillY, pillW, pillH, 4 * scale);
-                ctx.fillStyle = rgba('#0C0C11', lit ? (hov ? 0.95 : 0.85) : 0.4);
+                roundRect(ctx, clampedX, pillY, pillW, pillH, 2 * scale);
+                ctx.fillStyle = rgba('#060608', lit ? (hov ? 0.96 : 0.88) : 0.4);
                 ctx.fill();
                 ctx.strokeStyle = rgba(n.color, lit ? (hov ? 0.8 : 0.3) : 0.08);
                 ctx.lineWidth = 1;
@@ -1307,17 +1307,6 @@ function initSkillsConstellation() {
         });
 
         ctx.globalAlpha = 1;
-    }
-
-    watchSize(canvas, resizeAll);
-    runWhileVisible(canvas, () => { render(); time += 0.016; });
-
-    if (!REDUCE_MOTION) {
-        whenVisible(canvas, (vis, io) => {
-            if (!vis || introStart) return;
-            if (io) io.disconnect();
-            bloom();
-        }, { threshold: 0.3 });
     }
 
     // Initialize HUD and stats
@@ -1693,7 +1682,7 @@ function initCursorGlow() {
    Spotlight cards — a radial fill and border ring that follow the pointer
    ========================================================================== */
 function initSpotlight() {
-    document.querySelectorAll('.proj-card, .stat-item, .stage-panel, .stack-group, .cred-card')
+    document.querySelectorAll('.proj-card, .stat-item, .stage-panel, .stack-group, .cred-hub-card, .dock-architecture')
         .forEach(el => el.classList.add('spot'));
     if (!FINE_POINTER) return;
 
@@ -1712,7 +1701,7 @@ function initSpotlight() {
 function initMagnetic() {
     if (!FINE_POINTER || REDUCE_MOTION) return;
 
-    const SEL = '.btn, .nav-cta, .hero-social-link, .footer-link, .px-btn';
+    const SEL = '.btn, .nav-cta, .nav-cmd-trigger, .hero-social-link, .footer-link, .px-btn';
     const MAX = 6, PULL = 0.25;
     let active = null, tx = 0, ty = 0;
 
@@ -2154,28 +2143,46 @@ function initInteractiveTerminal() {
         clear: ''
     };
 
-    function runCmd(cmd) {
-        playHaptic('pop');
+    function runCmd(cmd, { silent = false } = {}) {
+        if (!silent) playHaptic('pop');
+        chips.forEach(c => c.classList.toggle('is-active', c.dataset.cmd === cmd));
+
         if (cmd === 'clear') {
             if (responseBox) {
-                responseBox.hidden = true;
-                responseBox.textContent = '';
+                responseBox.hidden = false;
+                responseBox.textContent = '[session cleared — select --metrics, --stack, or --pipeline]';
             }
-            if (typeTarget) typeTarget.textContent = 'turning data into decisions.';
+            if (!silent && typeTarget) typeTarget.textContent = 'turning data into decisions.';
             return;
         }
 
-        if (typeTarget) typeTarget.textContent = cmd;
+        if (!silent && typeTarget) typeTarget.textContent = cmd;
         if (responseBox) {
             responseBox.hidden = false;
             responseBox.textContent = commands[cmd] || `command not recognized: ${cmd}`;
         }
     }
 
+    // Pre-populate metrics on load so the terminal shows real telemetry immediately.
+    runCmd('metrics', { silent: true });
+
     chips.forEach(chip => {
         chip.addEventListener('click', () => {
             const cmd = chip.dataset.cmd;
             runCmd(cmd);
+        });
+    });
+
+    // Stage jump buttons in the Execution Blueprint card
+    document.querySelectorAll('.dock-stage-btn[data-stage-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const stageNum = btn.dataset.stageJump;
+            const tab = document.getElementById(`stage-tab-${stageNum}`);
+            const journey = document.getElementById('journey');
+            if (tab) tab.click();
+            if (journey) {
+                journey.scrollIntoView({ behavior: REDUCE_MOTION ? 'auto' : 'smooth', block: 'start' });
+            }
         });
     });
 
@@ -2201,6 +2208,7 @@ function initResumeModal() {
     const modal = document.getElementById('pdfModal');
     if (!modal) return;
     const closeBtn = document.getElementById('pdfModalClose');
+    const iframe = modal.querySelector('.pdf-iframe');
     const triggers = [
         document.getElementById('quickResumePreviewBtn'),
         document.getElementById('resumePreviewOverlayBtn'),
@@ -2209,6 +2217,9 @@ function initResumeModal() {
 
     function openModal() {
         playHaptic('chime');
+        if (iframe && iframe.dataset.src && iframe.getAttribute('src') !== iframe.dataset.src) {
+            iframe.setAttribute('src', iframe.dataset.src);
+        }
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
@@ -2219,6 +2230,7 @@ function initResumeModal() {
         modal.classList.remove('is-open');
         modal.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
+        if (iframe) iframe.removeAttribute('src');
     }
 
     triggers.forEach(btn => {
