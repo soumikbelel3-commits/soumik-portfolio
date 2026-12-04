@@ -586,7 +586,12 @@ function initSkillsConstellation() {
     let activeQuickFilter = 'all'; // 'all' | 'owned' | 'learning' | 'ml' | 'engineering'
     let compact = false;
     let scale = 1;
-    let intro = REDUCE_MOTION ? 1 : 0;
+    let prevW = 0;
+    let prevCompact = null;
+    let touchStartPos = null;
+    let touchMoved = false;
+    let lastTouchTime = 0;
+    let intro = REDUCE_MOTION ? 1 : 0.2;
     let introStart = 0;
 
     nodes.forEach(n => { n.x = 0; n.y = 0; n.vx = 0; n.vy = 0; n.hx = 0; n.hy = 0; n.pulse = 0; });
@@ -610,81 +615,291 @@ function initSkillsConstellation() {
                 hudStatus.textContent = n.owned ? 'PRODUCTION' : 'IN PIPELINE';
                 const statusColor = n.owned ? ownedStatus : pipelineStatus;
                 hudStatus.style.color = statusColor;
-                hudStatus.style.borderColor = rgba(statusColor, 0.3);
-                hudStatus.style.background = rgba(statusColor, 0.12);
+                hudStatus.style.borderColor = rgba(statusColor, 0.35);
+                hudStatus.style.background = rgba(statusColor, 0.14);
             }
             if (hudTitle) hudTitle.textContent = n.label;
             if (hudDesc) hudDesc.textContent = n.desc || n.sub;
             if (hudMeta) {
                 const conns = adj[nodes.indexOf(n)] ? adj[nodes.indexOf(n)].size : 0;
-                hudMeta.textContent = `${n.role} · ${conns} Signal Connections · Drag to move`;
+                hudMeta.textContent = FINE_POINTER
+                    ? `${n.role} · ${conns} Signal Connections · Drag to move`
+                    : `${n.role} · ${conns} Connections · Drag or tap hub`;
             }
-            hudCard.style.borderColor = rgba(n.color, 0.4);
-            hudCard.style.boxShadow = `0 16px 36px -8px rgba(0, 0, 0, 0.7), 0 0 20px -4px ${rgba(n.color, 0.25)}`;
+            hudCard.style.setProperty('--hud-accent', n.color);
+            hudCard.style.borderTopColor = rgba(n.color, 0.35);
         } else {
-            if (hudStage) hudStage.textContent = focused ? `STAGE · ${focused.toUpperCase()}` : 'TOPOLOGY OVERVIEW';
+            const fc = focused ? CLUSTERS.find(c => c.key === focused) : null;
+            if (hudStage) hudStage.textContent = fc ? `STAGE ${fc.stage} · ${fc.label.toUpperCase()}` : 'TOPOLOGY OVERVIEW';
             if (hudStatus) {
-                hudStatus.textContent = 'ONLINE';
-                hudStatus.style.color = ownedStatus;
-                hudStatus.style.borderColor = rgba(ownedStatus, 0.3);
-                hudStatus.style.background = rgba(ownedStatus, 0.12);
+                hudStatus.textContent = fc ? 'ISOLATED' : 'ONLINE';
+                const baseColor = fc ? fc.hue : ownedStatus;
+                hudStatus.style.color = baseColor;
+                hudStatus.style.borderColor = rgba(baseColor, 0.35);
+                hudStatus.style.background = rgba(baseColor, 0.14);
             }
-            if (hudTitle) hudTitle.textContent = focused ? CLUSTERS.find(c => c.key === focused)?.label + ' Network' : 'Interactive Topology';
+            if (hudTitle) hudTitle.textContent = fc ? `${fc.label} Network` : 'Interactive Topology';
             if (hudDesc) {
-                hudDesc.textContent = focused
-                    ? CLUSTERS.find(c => c.key === focused)?.desc
-                    : 'Hover any node or cluster to inspect technical capabilities, signal routes, and production telemetry.';
+                hudDesc.textContent = fc
+                    ? fc.desc
+                    : (FINE_POINTER
+                        ? 'Hover any node or cluster to inspect technical capabilities, signal routes, and production telemetry.'
+                        : 'Tap any node or cluster to inspect technical capabilities, signal routes, and production telemetry.');
             }
-            if (hudMeta) hudMeta.textContent = 'Drag nodes · Hover clusters · Click tabs to isolate';
-            hudCard.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-            hudCard.style.boxShadow = '0 16px 36px -8px rgba(0, 0, 0, 0.7)';
+            if (hudMeta) {
+                hudMeta.textContent = FINE_POINTER
+                    ? 'Drag nodes · Hover clusters · Click tabs to isolate'
+                    : 'Tap nodes · Drag to move · Tap tabs to isolate';
+            }
+            hudCard.style.setProperty('--hud-accent', fc ? fc.hue : 'var(--yellow)');
+            hudCard.style.borderTopColor = fc ? rgba(fc.hue, 0.3) : '';
         }
     }
 
-    function layout() {
-        const cx = W / 2, cyy = H / 2;
-        const base = Math.min(W, H);
+    function pillMetrics(node, sc) {
+        ctx.font = `500 ${(10.5 * sc).toFixed(1)}px 'Inter', sans-serif`;
+        const w = ctx.measureText(node.label).width + 14 * sc;
+        const h = 18 * sc;
+        return { w, h };
+    }
 
+    function pillRect(node, sc) {
+        const { w, h } = pillMetrics(node, sc);
+        const x = Math.max(6, Math.min(W - w - 6, node.hx - w / 2));
+        const rawY = node.labelUp ? node.hy - node.r - h - 4 * sc : node.hy + node.r + 4 * sc;
+        const y = Math.max(6, Math.min(H - h - 6, rawY));
+        return { x, y, w, h };
+    }
+
+    function resolveOverlaps(sc) {
+        const activeLeaves = nodes.filter(n => !n.hub && !n.off);
+        const activeHubs = nodes.filter(n => n.hub && !n.off);
+        const padX = compact ? 16 : 36;
+        const padY = compact ? 22 : 26;
+
+        const pushRectFromCircle = (leafA, rectA, cxPos, cyPos, rad, weightA, leafB) => {
+            const closestX = Math.max(rectA.x, Math.min(cxPos, rectA.x + rectA.w));
+            const closestY = Math.max(rectA.y, Math.min(cyPos, rectA.y + rectA.h));
+            const dx = closestX - cxPos;
+            const dy = closestY - cyPos;
+            const dist = Math.hypot(dx, dy);
+            if (dist < rad) {
+                const nx = dist > 0.01 ? dx / dist : (leafA.hx >= cxPos ? 1 : -1);
+                const ny = dist > 0.01 ? dy / dist : (leafA.hy >= cyPos ? 1 : -1);
+                const push = Math.min(rad - dist, 14) * weightA;
+                leafA.hx += nx * push;
+                leafA.hy += ny * push;
+                if (leafB) {
+                    leafB.hx -= nx * push * 0.65;
+                    leafB.hy -= ny * push * 0.65;
+                }
+            }
+        };
+
+        for (let iter = 0; iter < 24; iter++) {
+            for (let i = 0; i < activeLeaves.length; i++) {
+                const a = activeLeaves[i];
+                const ra = pillRect(a, sc);
+                for (let j = i + 1; j < activeLeaves.length; j++) {
+                    const b = activeLeaves[j];
+                    const rb = pillRect(b, sc);
+
+                    // 1. Pill-vs-pill separation
+                    const gapX = 8;
+                    const gapY = 6;
+                    const overlapX = Math.min(ra.x + ra.w + gapX, rb.x + rb.w + gapX) - Math.max(ra.x, rb.x);
+                    const overlapY = Math.min(ra.y + ra.h + gapY, rb.y + rb.h + gapY) - Math.max(ra.y, rb.y);
+                    if (overlapX > 0 && overlapY > 0) {
+                        const pushX = (a.hx <= b.hx ? -1 : 1) * Math.min(overlapX * 0.42, 11);
+                        const pushY = (a.hy <= b.hy ? -1 : 1) * Math.min(overlapY * 0.52, 12);
+                        if (overlapY <= overlapX) {
+                            a.hy += pushY;
+                            b.hy -= pushY;
+                        } else {
+                            a.hx += pushX;
+                            b.hx -= pushX;
+                        }
+                    }
+
+                    // 2. Pill-vs-neighbor-circle separation (prevents pills covering adjacent circles)
+                    pushRectFromCircle(a, ra, b.hx, b.hy, b.r + 6, 0.55, b);
+                    pushRectFromCircle(b, rb, a.hx, a.hy, a.r + 6, 0.55, a);
+
+                    // 3. Circle-vs-circle separation
+                    const cdx = a.hx - b.hx;
+                    const cdy = a.hy - b.hy;
+                    const cdist = Math.hypot(cdx, cdy);
+                    const minC = a.r + b.r + 12;
+                    if (cdist < minC && cdist > 0.01) {
+                        const cp = (minC - cdist) * 0.45;
+                        a.hx += (cdx / cdist) * cp;
+                        a.hy += (cdy / cdist) * cp;
+                        b.hx -= (cdx / cdist) * cp;
+                        b.hy -= (cdy / cdist) * cp;
+                    }
+                }
+
+                // 4. Keep leaf pills & circles clear of hub circles
+                for (let h = 0; h < activeHubs.length; h++) {
+                    const hub = activeHubs[h];
+                    const rNow = pillRect(a, sc);
+                    pushRectFromCircle(a, rNow, hub.hx, hub.hy, hub.r + 14, 0.7, null);
+
+                    const hdx = a.hx - hub.hx;
+                    const hdy = a.hy - hub.hy;
+                    const hdist = Math.hypot(hdx, hdy);
+                    const minH = hub.r + a.r + 18;
+                    if (hdist < minH && hdist > 0.01) {
+                        const hp = (minH - hdist) * 0.65;
+                        a.hx += (hdx / hdist) * hp;
+                        a.hy += (hdy / hdist) * hp;
+                    }
+                }
+
+                // Clamp leaf within safe canvas bounds
+                const { w } = pillMetrics(a, sc);
+                const minX = Math.max(padX, w / 2 + 8);
+                const maxX = Math.min(W - padX, W - w / 2 - 8);
+                a.hx = Math.max(minX, Math.min(maxX, a.hx));
+                a.hy = Math.max(padY, Math.min(H - padY, a.hy));
+            }
+        }
+    }
+
+    function layout(forceSnap = false) {
+        if (!W || !H) return;
+        const wasCompact = prevCompact;
         compact = W < COMPACT_AT;
-        scale = compact ? Math.max(0.75, Math.min(1, base / 440)) : 1;
-        nodes.forEach(n => {
-            n.off = compact && n.slim;
-            n.r = (n.hub ? 28 : 13) * scale;
-        });
+        const sizeJumped = prevW > 0 && Math.abs(W - prevW) > 40;
+        const modeChanged = wasCompact !== null && wasCompact !== compact;
+        prevW = W;
+        prevCompact = compact;
+
+        if (!compact) {
+            scale = 1;
+            nodes.forEach(n => {
+                n.off = false;
+                n.r = n.hub ? 28 : 13;
+            });
+
+            // Balanced 5-cluster crown optimized for wide desktop canvas
+            const DESKTOP_LAYOUT = {
+                analytics:   { nx: 0.50, ny: 0.34, fan: -Math.PI / 2,    spread: 2.38 },
+                science:     { nx: 0.77, ny: 0.35, fan: -0.35,           spread: 2.30 },
+                engineering: { nx: 0.67, ny: 0.67, fan: 0.78,            spread: 2.30 },
+                bigdata:     { nx: 0.33, ny: 0.67, fan: Math.PI - 0.78,  spread: 2.30 },
+                ai:          { nx: 0.23, ny: 0.35, fan: Math.PI + 0.35,  spread: 2.30 }
+            };
+
+            const baseOrbit = Math.max(72, Math.min(W * 0.105, H * 0.19, 92));
+            const horizStretch = W > 900 ? 1.30 : 1.12;
+
+            CLUSTERS.forEach((c) => {
+                const cfg = DESKTOP_LAYOUT[c.key];
+                const hub = nodes[hubIndex[c.key]];
+                hub.hx = W * cfg.nx;
+                hub.hy = H * cfg.ny;
+
+                const leaves = nodes.filter(n => !n.hub && !n.off && n.cluster === c.key);
+                leaves.forEach((leaf, li) => {
+                    const la = cfg.fan + (li - (leaves.length - 1) / 2) * (cfg.spread / Math.max(1, leaves.length - 1));
+                    const tierR = baseOrbit * (leaves.length > 5 ? (li % 2 === 0 ? 0.94 : 1.14) : 1);
+                    leaf.hx = hub.hx + Math.cos(la) * tierR * horizStretch;
+                    leaf.hy = hub.hy + Math.sin(la) * tierR * 0.94;
+                    const sinA = Math.sin(la);
+                    leaf.labelUp = Math.abs(sinA) <= 0.28 ? (li % 2 === 1) : (sinA < 0);
+                });
+            });
+        } else {
+            scale = Math.max(0.76, Math.min(0.92, W / 420));
+
+            if (focused) {
+                nodes.forEach(n => {
+                    if (n.cluster === focused) {
+                        n.off = false;
+                        n.r = n.hub ? 26 : 12 * scale;
+                    } else if (n.hub) {
+                        n.off = false;
+                        n.r = 16;
+                    } else {
+                        n.off = true;
+                    }
+                });
+
+                const corners = [
+                    [44, 40],
+                    [W - 44, 40],
+                    [44, H - 40],
+                    [W - 44, H - 40]
+                ];
+                let cornerIdx = 0;
+
+                CLUSTERS.forEach((c) => {
+                    const hub = nodes[hubIndex[c.key]];
+                    if (c.key === focused) {
+                        hub.hx = W / 2;
+                        hub.hy = H * 0.50;
+                        const leaves = nodes.filter(n => !n.hub && !n.off && n.cluster === c.key);
+                        const rx = Math.min(W * 0.30, 108);
+                        const ry = Math.min(H * 0.24, 118);
+                        leaves.forEach((leaf, li) => {
+                            const la = (li / leaves.length) * Math.PI * 2 - Math.PI / 2;
+                            leaf.hx = hub.hx + Math.cos(la) * rx;
+                            leaf.hy = hub.hy + Math.sin(la) * ry;
+                            leaf.labelUp = Math.sin(la) <= 0.05;
+                        });
+                    } else {
+                        const [cxPos, cyPos] = corners[cornerIdx++ % corners.length];
+                        hub.hx = cxPos;
+                        hub.hy = cyPos;
+                    }
+                });
+            } else {
+                nodes.forEach(n => {
+                    n.off = !n.hub && n.slim;
+                    n.r = n.hub ? Math.max(24, 26 * scale) : 10.5 * scale;
+                });
+
+                CLUSTERS.forEach((c, i) => {
+                    const hub = nodes[hubIndex[c.key]];
+                    const isLeftHub = i % 2 === 0;
+                    hub.hx = isLeftHub ? Math.max(44, W * 0.20) : Math.min(W - 44, W * 0.80);
+                    hub.hy = H * (0.115 + i * 0.1925);
+
+                    const leaves = nodes.filter(n => !n.hub && !n.off && n.cluster === c.key);
+                    const colA = isLeftHub ? W * 0.51 : W * 0.49;
+                    const colB = isLeftHub ? W * 0.81 : W * 0.19;
+                    const coords = [
+                        [colA, hub.hy - 14, true],
+                        [colB, hub.hy - 9, true],
+                        [colA, hub.hy + 14, false],
+                        [colB, hub.hy + 9, false]
+                    ];
+                    leaves.forEach((leaf, li) => {
+                        const [lx, ly, up] = coords[li % coords.length];
+                        leaf.hx = lx;
+                        leaf.hy = ly;
+                        leaf.labelUp = up;
+                    });
+                });
+            }
+        }
+
+        resolveOverlaps(scale);
 
         if (hoverIdx >= 0 && nodes[hoverIdx].off) hoverIdx = -1;
         if (dragIdx >= 0 && nodes[dragIdx].off) dragIdx = -1;
 
-        const sx = Math.max(1, Math.min((W / H) * 0.85, 2.0));
-        const ringX = base * (compact ? 0.25 : 0.30) * sx;
-        const ringY = H * (compact ? 0.16 : 0.18);
-        const rLeaf = 13 * scale;
-        const labelRoom = rLeaf + 16 * scale;
-        const orbit = Math.max((28 + 14) * scale + 6, Math.min(
-            H * 0.25,
-            H / 2 - ringY - labelRoom,
-            (W / 2 - ringX - rLeaf - 8) / sx
-        ));
-
-        CLUSTERS.forEach((c, i) => {
-            const a = (i / CLUSTERS.length) * Math.PI * 2 - Math.PI / 2;
-            const hub = nodes[hubIndex[c.key]];
-            hub.hx = cx + Math.cos(a) * ringX;
-            hub.hy = cyy + Math.sin(a) * ringY;
-
-            const leaves = nodes.filter(n => !n.hub && !n.off && n.cluster === c.key);
-            const spread = leaves.length > 5 ? 1.85 : 1.3;
-            leaves.forEach((leaf, li) => {
-                leaf.labelUp = li % 2 === 1;
-                const la = a + (li - (leaves.length - 1) / 2) * (spread / leaves.length);
-                leaf.hx = hub.hx + Math.cos(la) * orbit * sx;
-                leaf.hy = hub.hy + Math.sin(la) * orbit;
-            });
-        });
-
         nodes.forEach(n => {
-            if (n.x === 0 && n.y === 0) { n.x = n.hx; n.y = n.hy; }
+            if (forceSnap || sizeJumped || modeChanged || (n.x === 0 && n.y === 0) || n.x < 0 || n.x > W || n.y < 0 || n.y > H) {
+                n.x = n.hx;
+                n.y = n.hy;
+                n.vx = 0;
+                n.vy = 0;
+            }
         });
+
+        updateFilterStats();
     }
 
     function resizeAll() {
@@ -724,10 +939,13 @@ function initSkillsConstellation() {
     }
 
     canvas.addEventListener('mousemove', (e) => {
+        if (performance.now() - lastTouchTime < 500) return;
         const p = pointer(e); mouseX = p.x; mouseY = p.y;
         if (dragIdx >= 0) {
             const n = nodes[dragIdx];
-            n.x = p.x; n.y = p.y; n.vx = 0; n.vy = 0;
+            n.x = Math.max(n.r, Math.min(W - n.r, p.x));
+            n.y = Math.max(n.r, Math.min(H - n.r, p.y));
+            n.vx = 0; n.vy = 0;
             canvas.style.cursor = 'grabbing';
         } else {
             const prev = hoverIdx;
@@ -754,40 +972,65 @@ function initSkillsConstellation() {
     });
 
     canvas.addEventListener('mousedown', (e) => {
+        if (performance.now() - lastTouchTime < 500) return;
         const p = pointer(e);
         const i = nearest(p.x, p.y);
         if (i >= 0) {
             dragIdx = i;
             canvas.style.cursor = 'grabbing';
-            // Click to isolate cluster or highlight
             if (nodes[i].hub) {
                 setClusterFocus(nodes[i].cluster);
             }
+        } else if (focused) {
+            setClusterFocus(null);
         }
     });
 
     window.addEventListener('mouseup', () => { dragIdx = -1; });
 
-    canvas.addEventListener('touchmove', (e) => {
-        const p = pointer(e); mouseX = p.x; mouseY = p.y;
-        if (dragIdx >= 0) {
-            const n = nodes[dragIdx];
-            n.x = p.x; n.y = p.y; n.vx = 0; n.vy = 0;
-            e.preventDefault();
-        }
-    }, { passive: false });
-
     canvas.addEventListener('touchstart', (e) => {
+        lastTouchTime = performance.now();
         const p = pointer(e);
+        touchStartPos = p;
+        touchMoved = false;
         const i = nearest(p.x, p.y);
         if (i >= 0) {
-            dragIdx = i; hoverIdx = i;
+            dragIdx = i;
+            hoverIdx = i;
             updateHud(nodes[i]);
             syncHighlightChip(nodes[i]);
+        } else {
+            dragIdx = -1;
+            hoverIdx = -1;
+            updateHud(null);
+            syncHighlightChip(null);
         }
     }, { passive: true });
 
-    window.addEventListener('touchend', () => { dragIdx = -1; });
+    canvas.addEventListener('touchmove', (e) => {
+        if (dragIdx < 0) return;
+        lastTouchTime = performance.now();
+        const p = pointer(e);
+        if (touchStartPos && Math.hypot(p.x - touchStartPos.x, p.y - touchStartPos.y) > 6) {
+            touchMoved = true;
+        }
+        const n = nodes[dragIdx];
+        n.x = Math.max(n.r, Math.min(W - n.r, p.x));
+        n.y = Math.max(n.r, Math.min(H - n.r, p.y));
+        n.vx = 0; n.vy = 0;
+        e.preventDefault();
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+        if (dragIdx >= 0 && !touchMoved && nodes[dragIdx].hub) {
+            setClusterFocus(nodes[dragIdx].cluster);
+        }
+        lastTouchTime = performance.now();
+        mouseX = -1;
+        mouseY = -1;
+        dragIdx = -1;
+        touchStartPos = null;
+    });
 
     function setClusterFocus(clusterKey) {
         focused = (focused === clusterKey) ? null : clusterKey;
@@ -812,7 +1055,10 @@ function initSkillsConstellation() {
             }
         });
 
+        if (compact) layout(true);
+        if (hoverIdx >= 0 && nodes[hoverIdx].off) hoverIdx = -1;
         updateHud(hoverIdx >= 0 ? nodes[hoverIdx] : null);
+        updateFilterStats();
         render();
     }
 
@@ -855,9 +1101,9 @@ function initSkillsConstellation() {
             });
 
             // Spring reset positions
-            nodes.forEach(n => {
-                n.x = n.hx; n.y = n.hy; n.vx = 0; n.vy = 0;
-            });
+            hoverIdx = -1;
+            dragIdx = -1;
+            layout(true);
             updateHud(null);
             updateFilterStats();
             render();
@@ -967,25 +1213,26 @@ function initSkillsConstellation() {
     };
 
     function step() {
+        const driftAmp = compact ? 0.7 : 1.5;
         for (let i = 0; i < nodes.length; i++) {
             if (i === dragIdx) continue;
             const n = nodes[i];
             if (n.off) continue;
-            const driftX = REDUCE_MOTION ? 0 : Math.sin(time * 0.55 + i * 1.3) * 2;
-            const driftY = REDUCE_MOTION ? 0 : Math.cos(time * 0.47 + i * 0.9) * 2;
-            n.vx += (n.hx + driftX - n.x) * 0.024;
-            n.vy += (n.hy + driftY - n.y) * 0.024;
+            const driftX = REDUCE_MOTION ? 0 : Math.sin(time * 0.55 + i * 1.3) * driftAmp;
+            const driftY = REDUCE_MOTION ? 0 : Math.cos(time * 0.47 + i * 0.9) * driftAmp;
+            n.vx += (n.hx + driftX - n.x) * 0.06;
+            n.vy += (n.hy + driftY - n.y) * 0.06;
 
-            if (!REDUCE_MOTION && mouseX >= 0 && dragIdx < 0) {
+            if (!REDUCE_MOTION && FINE_POINTER && mouseX >= 0 && dragIdx < 0) {
                 const dx = n.x - mouseX, dy = n.y - mouseY;
                 const d = Math.hypot(dx, dy);
                 if (d < 85 && d > 0.001) {
-                    const f = (85 - d) / 85 * 1.6;
+                    const f = (85 - d) / 85 * 1.4;
                     n.vx += dx / d * f;
                     n.vy += dy / d * f;
                 }
             }
-            n.vx *= 0.85; n.vy *= 0.85;
+            n.vx *= 0.80; n.vy *= 0.80;
             n.x += n.vx; n.y += n.vy;
 
             // Decay attention pulse
@@ -1011,10 +1258,13 @@ function initSkillsConstellation() {
     function bloom() {
         const cx = W / 2, cyy = H / 2;
         nodes.forEach(n => {
-            if (n.hub) { n.x = cx; n.y = cyy; }
-            else {
+            if (n.hub) {
+                n.x = cx + (n.hx - cx) * 0.65;
+                n.y = cyy + (n.hy - cyy) * 0.65;
+            } else {
                 const hub = nodes[hubIndex[n.cluster]];
-                n.x = hub.hx; n.y = hub.hy;
+                n.x = hub.hx + (n.hx - hub.hx) * 0.55;
+                n.y = hub.hy + (n.hy - hub.hy) * 0.55;
             }
             n.vx = 0; n.vy = 0;
         });
@@ -1194,7 +1444,8 @@ function initSkillsConstellation() {
             }
 
             // Dual high-tech rotating orbital rings on hubs
-            if (n.hub && !REDUCE_MOTION) {
+            const isCornerAnchor = n.hub && compact && focused && n.cluster !== focused;
+            if (n.hub && !REDUCE_MOTION && !isCornerAnchor) {
                 ctx.save();
                 ctx.setLineDash([4, 6]);
                 ctx.beginPath();
@@ -1215,11 +1466,19 @@ function initSkillsConstellation() {
             // Node Body
             ctx.save();
             if (n.hub) {
+                const hubScale = isCornerAnchor ? 0.65 : scale;
+
+                // Opaque dark core backing so spine edges & packets don't bleed behind hub text
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, R, 0, Math.PI * 2);
+                ctx.fillStyle = '#060608';
+                ctx.fill();
+
                 // Glass reactor core
                 const coreGrad = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, R);
-                coreGrad.addColorStop(0, rgba(n.color, 0.4 * alpha));
-                coreGrad.addColorStop(0.7, rgba(n.color, 0.12 * alpha));
-                coreGrad.addColorStop(1, rgba(n.color, 0.05 * alpha));
+                coreGrad.addColorStop(0, rgba(n.color, (isCornerAnchor ? 0.22 : 0.42) * alpha));
+                coreGrad.addColorStop(0.75, rgba(n.color, (isCornerAnchor ? 0.08 : 0.14) * alpha));
+                coreGrad.addColorStop(1, rgba(n.color, 0.04 * alpha));
 
                 ctx.beginPath();
                 ctx.arc(n.x, n.y, R, 0, Math.PI * 2);
@@ -1228,21 +1487,28 @@ function initSkillsConstellation() {
 
                 ctx.beginPath();
                 ctx.arc(n.x, n.y, R, 0, Math.PI * 2);
-                ctx.strokeStyle = rgba(n.color, (hov ? 1 : 0.75) * alpha);
-                ctx.lineWidth = hov ? 2.4 : 1.8;
+                ctx.strokeStyle = rgba(n.color, (hov ? 1 : (isCornerAnchor ? 0.45 : 0.8)) * alpha);
+                ctx.lineWidth = hov ? 2.4 : (isCornerAnchor ? 1.3 : 1.8);
                 ctx.stroke();
 
-                // Inner stage number
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.font = `600 ${(9.5 * scale).toFixed(1)}px 'JetBrains Mono', monospace`;
-                ctx.fillStyle = lit ? rgba(n.color, 0.9) : rgba(n.color, 0.4);
-                ctx.fillText(`0${n.stage}`, n.x, n.y - 7 * scale);
+                if (isCornerAnchor) {
+                    ctx.font = `700 10px 'JetBrains Mono', monospace`;
+                    ctx.fillStyle = rgba(n.color, 0.72);
+                    ctx.fillText(n.stage, n.x, n.y);
+                } else {
+                    const labelScale = compact ? 0.88 : hubScale;
+                    // Inner stage number matching tabs (01..05)
+                    ctx.font = `600 ${(9.5 * labelScale).toFixed(1)}px 'JetBrains Mono', monospace`;
+                    ctx.fillStyle = lit ? rgba(n.color, 0.92) : rgba(n.color, 0.45);
+                    ctx.fillText(n.stage, n.x, n.y - 7 * labelScale);
 
-                // Cluster title
-                ctx.font = `700 ${(11.5 * scale).toFixed(1)}px 'Inter', sans-serif`;
-                ctx.fillStyle = lit ? '#FFFFFF' : rgba(TEXT_HI, 0.4);
-                ctx.fillText(n.label, n.x, n.y + 6 * scale);
+                    // Cluster title
+                    ctx.font = `700 ${(11.2 * labelScale).toFixed(1)}px 'Inter', sans-serif`;
+                    ctx.fillStyle = lit ? '#FFFFFF' : rgba(TEXT_HI, 0.42);
+                    ctx.fillText(n.label, n.x, n.y + 6 * labelScale);
+                }
             } else if (n.owned) {
                 // Solid Production Node
                 ctx.beginPath();
@@ -1285,23 +1551,24 @@ function initSkillsConstellation() {
                 const pillW = textWidth + 14 * scale;
                 const pillH = 18 * scale;
                 const pillX = n.x - pillW / 2;
-                const pillY = n.labelUp ? n.y - R - pillH - 4 * scale : n.y + R + 4 * scale;
+                const rawPillY = n.labelUp ? n.y - R - pillH - 4 * scale : n.y + R + 4 * scale;
 
-                // Clamp to canvas borders
-                const clampedX = Math.max(4, Math.min(W - pillW - 4, pillX));
+                // Clamp to canvas borders on both X and Y
+                const clampedX = Math.max(6, Math.min(W - pillW - 6, pillX));
+                const clampedY = Math.max(6, Math.min(H - pillH - 6, rawPillY));
 
                 ctx.save();
-                roundRect(ctx, clampedX, pillY, pillW, pillH, 2 * scale);
-                ctx.fillStyle = rgba('#060608', lit ? (hov ? 0.96 : 0.88) : 0.4);
+                roundRect(ctx, clampedX, clampedY, pillW, pillH, 2 * scale);
+                ctx.fillStyle = rgba('#060608', lit ? (hov ? 0.96 : 0.9) : 0.42);
                 ctx.fill();
-                ctx.strokeStyle = rgba(n.color, lit ? (hov ? 0.8 : 0.3) : 0.08);
+                ctx.strokeStyle = rgba(n.color, lit ? (hov ? 0.85 : 0.32) : 0.08);
                 ctx.lineWidth = 1;
                 ctx.stroke();
 
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillStyle = lit ? (hov ? '#FFFFFF' : rgba(TEXT_HI, 0.92)) : rgba(TEXT_LO, 0.3);
-                ctx.fillText(n.label, clampedX + pillW / 2, pillY + pillH / 2);
+                ctx.fillStyle = lit ? (hov ? '#FFFFFF' : rgba(TEXT_HI, 0.94)) : rgba(TEXT_LO, 0.34);
+                ctx.fillText(n.label, clampedX + pillW / 2, clampedY + pillH / 2);
                 ctx.restore();
             }
         });
@@ -1322,7 +1589,7 @@ function initSkillsConstellation() {
             if (!vis || introStart) return;
             if (io) io.disconnect();
             bloom();
-        }, { threshold: 0.3 });
+        }, { threshold: 0.05 });
     }
 }
 

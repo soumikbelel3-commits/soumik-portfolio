@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=16">
+    <link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
     <!-- Ambient background layers -->
@@ -1111,20 +1111,22 @@
 
                         <div class="graph-container">
                             <canvas id="skillsConstellation" aria-label="Interactive map of skills grouped by career stage"></canvas>
-                            
-                            <!-- Dynamic Glassmorphic Telemetry HUD Card -->
-                            <div class="constellation-hud" id="constellationHud" aria-live="polite">
+                        </div>
+
+                        <!-- Docked Telemetry Inspector Strip -->
+                        <div class="constellation-hud" id="constellationHud" aria-live="polite">
+                            <div class="hud-primary">
                                 <div class="hud-top">
-                                    <span class="hud-tag" id="hudStage">STAGE 01 · CORE</span>
-                                    <span class="hud-state" id="hudStatus">PRODUCTION</span>
+                                    <span class="hud-tag" id="hudStage">TOPOLOGY OVERVIEW</span>
+                                    <span class="hud-state" id="hudStatus">ONLINE</span>
                                 </div>
                                 <div class="hud-main">
                                     <h4 class="hud-name" id="hudTitle">Interactive Topology</h4>
-                                    <p class="hud-desc" id="hudDesc">Hover or drag nodes to inspect engineering capabilities, connections, and production telemetry.</p>
+                                    <p class="hud-desc" id="hudDesc">Hover any node or cluster to inspect technical capabilities, signal routes, and production telemetry.</p>
                                 </div>
-                                <div class="hud-meta" id="hudMeta">
-                                    <span class="hud-hint">Drag nodes · Hover clusters · Click to isolate</span>
-                                </div>
+                            </div>
+                            <div class="hud-meta" id="hudMeta">
+                                <span class="hud-hint">Drag nodes · Hover clusters · Click tabs to isolate</span>
                             </div>
                         </div>
 
@@ -1725,6 +1727,6 @@
     <!-- ============ TOAST NOTIFICATION CONTAINER ============ -->
     <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-    <script src="script.js?v=13"></script>
+    <script src="script.js?v=16"></script>
 </body>
 </html>
