@@ -68,7 +68,7 @@
     /* Typography — Editorial Slab/Serif + Clean Sans + Technical Mono */
     --font-mono:    'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
     --font-sans:    'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-display: 'Bitter', 'Newsreader', Georgia, serif;
+    --font-display: 'Bitter', 'Bitter Fallback', Georgia, serif;
 
     /* Sharp Swiss Brutalist geometry */
     --radius-sm: 2px;
@@ -88,6 +88,22 @@
     --nav-h: 64px;
 }
 
+/* Georgia sized to Bitter's width, so headlines keep their line breaks while
+   the web font loads (measured: Bitter runs at ~90.5% of Georgia Bold). */
+@font-face {
+    font-family: 'Bitter Fallback';
+    src: local('Georgia Bold'), local('Georgia-Bold');
+    font-weight: 500 700;
+    size-adjust: 90.5%;
+}
+@font-face {
+    font-family: 'Bitter Fallback';
+    src: local('Georgia Bold Italic'), local('Georgia-BoldItalic');
+    font-weight: 500 700;
+    font-style: italic;
+    size-adjust: 90.5%;
+}
+
 @property --angle {
     syntax: '<angle>';
     inherits: false;
@@ -103,6 +119,7 @@ html {
     scroll-behavior: smooth;
     font-size: 16px;
     scroll-padding-top: calc(var(--nav-h) + 24px);
+    scrollbar-gutter: stable;   /* dialogs lock scrolling; don't let the page jump */
 }
 
 body {
@@ -538,6 +555,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 
 /* Focal Stage: Monochrome Halftone Bust + Editorial Serif & Signal Red CTA */
 .hero-stage {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(290px, 430px) 1fr;
     gap: 48px;
@@ -552,29 +570,36 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     justify-content: flex-end;
 }
 
+/* Cropped to the lit part of the 820x940 image: x 196, y 40, 460x700.
+   Keep in step with CROP in initPortraitDots(). */
 .hero-portrait-wrap {
     position: relative;
     width: 100%;
-    max-width: 420px;
-    aspect-ratio: 820 / 940;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
+    max-width: 400px;
+    aspect-ratio: 460 / 700;
     overflow: hidden;
-    background: transparent;
-    -webkit-mask-image: radial-gradient(ellipse 84% 86% at 50% 44%, #000 54%, transparent 98%);
-    mask-image: radial-gradient(ellipse 84% 86% at 50% 44%, #000 54%, transparent 98%);
 }
 .hero-portrait-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center top;
+    position: absolute;
+    left: -42.61%;
+    top: -5.71%;
+    width: 178.26%;
+    max-width: none;
+    height: auto;
     mix-blend-mode: screen;
-    filter: contrast(1.06);
     user-select: none;
     pointer-events: none;
 }
+
+/* The dot field covers the whole stage so noise can stream in from behind the
+   headline. It sits under the content and never takes a click. */
+.hero-dots {
+    position: absolute;
+    inset: -40px -24px -56px;
+    pointer-events: none;
+}
+.hero-portrait-stage, .hero-content { z-index: 1; }
+.hero-content { position: relative; }
 
 .hero-portrait-plate {
     position: relative;
@@ -587,7 +612,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     background: #060608;
     border: 1px solid var(--line-strong);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--fs-3xs);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--text-mid);
@@ -623,8 +648,8 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .tag-live {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 4px 10px;
+    gap: 11px;
+    padding: 4px 10px 4px 12px;
     border: 1px solid var(--line-accent);
     border-radius: var(--radius-sm);
     background: var(--ac-soft);
@@ -664,14 +689,14 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     color: var(--text-mid);
-    font-size: 11px;
+    font-size: var(--fs-3xs);
     letter-spacing: 0.02em;
     text-transform: none;
 }
 .hero-live-clock svg { color: var(--yellow); }
 .hero-live-clock .clock-digits { color: var(--text-hi); font-weight: 600; }
 
-.tag-sep { width: 1px; height: 12px; background: var(--line-strong); }
+.tag-path { white-space: nowrap; }
 .tag-arrow { color: var(--ac); font-weight: 700; }
 .tag-goal { color: var(--yellow); font-weight: 600; }
 
@@ -808,7 +833,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     color: var(--on-white);
     transform: translateY(-1px);
 }
-.btn-sm { padding: 9px 14px; font-size: 11px; }
+.btn-sm { padding: 9px 14px; font-size: var(--fs-3xs); }
 .btn-icon-only { padding: 14px; }
 
 /* Proof strip & social links below CTA (echoes reference avatar cluster + label) */
@@ -907,7 +932,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 
 .terminal-title {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--fs-3xs);
     color: var(--text-lo);
     letter-spacing: 0.04em;
 }
@@ -950,13 +975,14 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 
 .terminal-response {
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: var(--fs-3xs);
     line-height: 1.65;
     color: var(--text-mid);
     padding-top: 10px;
     border-top: 1px dashed var(--line);
     white-space: pre-line;
 }
+.terminal-row { display: block; }
 
 .terminal-quick-actions {
     display: flex;
@@ -966,7 +992,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     background: rgba(255, 255, 255, 0.02);
     border-top: 1px solid var(--line);
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: var(--fs-3xs);
     flex-wrap: wrap;
 }
 .quick-tag { color: var(--text-lo); font-weight: 700; letter-spacing: 0.06em; }
@@ -1006,7 +1032,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     color: var(--on-yellow);
     border-radius: var(--radius-sm);
     font-family: var(--font-mono);
-    font-size: 9.5px;
+    font-size: var(--fs-3xs);
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1035,7 +1061,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .dock-layer-num {
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     font-weight: 700;
     color: var(--on-white);
     background: var(--white-solid);
@@ -1075,11 +1101,11 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .dock-layer-tools {
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     color: var(--text-mid);
 }
 .dock-layer-desc {
-    font-size: 11.5px;
+    font-size: var(--fs-3xs);
     line-height: 1.45;
     color: var(--text-lo);
 }
@@ -1097,7 +1123,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     align-items: center;
     justify-content: space-between;
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -1106,16 +1132,16 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .dock-traj-hint { color: var(--text-lo); font-weight: 500; }
 .dock-traj-steps {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(5, auto);   /* by label length, so none truncate */
     gap: 5px;
 }
 .dock-stage-btn {
-    padding: 5px 4px;
+    padding: 5px 2px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--line);
     background: rgba(255, 255, 255, 0.025);
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     font-weight: 500;
     color: var(--text-mid);
     text-align: center;
@@ -1237,7 +1263,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     border: 1px solid var(--line-accent);
     border-radius: var(--radius-sm);
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     font-weight: 600;
     color: var(--text-hi);
     letter-spacing: 0.04em;
@@ -1250,7 +1276,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .snapshot-spec-tag {
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     letter-spacing: 0.08em;
     color: var(--text-lo);
     text-transform: uppercase;
@@ -1275,20 +1301,20 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     align-items: center;
     gap: 5px;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--fs-3xs);
     font-weight: 600;
 }
 .role-text.role-bigdata { color: #FFFFFF; }
 .role-text.role-datascience { color: var(--yellow); }
 .role-text.role-aiml { color: var(--ac); }
 .role-text svg { flex-shrink: 0; }
-.role-sep { color: var(--text-dim); font-size: 11px; }
+.role-sep { color: var(--text-dim); font-size: var(--fs-3xs); }
 .snapshot-sub-tags {
     display: flex;
     align-items: center;
     gap: 6px;
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     color: var(--text-lo);
 }
 .sub-sep { color: var(--text-dim); }
@@ -1320,7 +1346,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     border: 1px solid transparent;
     color: var(--text-lo);
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     font-weight: 500;
     padding: 4px 4px;
     border-radius: var(--radius-sm);
@@ -1341,6 +1367,8 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 
 .snapshot-stack-body {
+    flex: 1;
+    justify-content: space-evenly;
     padding: 9px 14px;
     display: flex;
     flex-direction: column;
@@ -1360,7 +1388,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .snap-group-title {
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -1368,7 +1396,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .snap-group-badge {
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: var(--fs-3xs);
     padding: 1px 5px;
     border-radius: var(--radius-sm);
     background: rgba(255, 255, 255, 0.04);
@@ -1384,7 +1412,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .tech-tag {
     position: relative;
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     font-weight: 500;
     color: var(--text-hi);
     background: rgba(255, 255, 255, 0.03);
@@ -1426,7 +1454,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     border: 1px solid var(--line-strong);
     padding: 3px 7px;
     border-radius: var(--radius-sm);
-    font-size: 9.5px;
+    font-size: var(--fs-3xs);
     white-space: nowrap;
     pointer-events: none;
     opacity: 0;
@@ -1461,12 +1489,34 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .metric-lbl {
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: var(--fs-3xs);
     color: var(--text-lo);
     letter-spacing: 0.05em;
     text-transform: uppercase;
 }
 .metric-sep { width: 1px; height: 18px; background: var(--line); }
+
+/* ==========================================================================
+   Halftone band — rows of dots that swell as they cross the viewport
+   ========================================================================== */
+@property --swell {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+}
+.halftone-band { --dot-color: rgba(255, 255, 255, 0.5); overflow: hidden; padding: 6px 0; }
+.halftone-band i {
+    --r: calc(var(--row) * var(--swell) * 1px);
+    display: block;
+    height: 12px;
+    background: radial-gradient(circle, var(--dot-color) var(--r), transparent calc(var(--r) + 0.6px)) center / 12px 12px;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+}
+.halftone-band i:nth-child(1), .halftone-band i:nth-child(5) { --row: 0.8; }
+.halftone-band i:nth-child(2), .halftone-band i:nth-child(4) { --row: 1.9; background-position: calc(50% + 6px) center; }
+.halftone-band i:nth-child(3) { --row: 3.4; }
+.halftone-band.is-red i:nth-child(3) { --dot-color: var(--ac); }
 
 /* ==========================================================================
    Stats Bar
@@ -1581,6 +1631,24 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     transition: scale 1100ms var(--ease-out) 260ms;
 }
 
+/* A packet of data heading for the destination. The solid line still only
+   covers what's done. */
+.rail-packet { position: absolute; inset: -1px 0 auto; height: 1px; opacity: 0; }
+.rail-packet::before {
+    content: '';
+    position: absolute;
+    right: 100%; top: 0;
+    width: 64px; height: 1px;
+    background: linear-gradient(to right, transparent, var(--yellow));
+}
+.rail-packet::after {
+    content: '';
+    position: absolute;
+    left: -3px; top: -2px;
+    width: 5px; height: 5px;
+    background: var(--yellow);
+}
+
 .rail-indicator {
     position: absolute;
     top: 0; left: 0;
@@ -1656,6 +1724,33 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .stage.is-active .stage-name { color: var(--text-hi); }
 
 .stage-panels { position: relative; }
+
+/* Oversized stage number behind the panel copy; the last digit rolls. */
+.stage-ghost {
+    position: absolute;
+    z-index: 1;
+    top: 18px;
+    right: calc(300px + 26px);
+    display: flex;
+    height: 1em;
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-size: 148px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(255, 255, 255, 0.2);
+    pointer-events: none;
+    user-select: none;
+}
+.ghost-reel {
+    display: flex;
+    flex-direction: column;
+    translate: 0 calc(var(--stage, 0) * -1em);
+    transition: translate 760ms var(--ease-out);
+}
+.ghost-reel i { font-style: normal; height: 1em; }
 
 .stage-panel {
     display: grid;
@@ -2311,31 +2406,6 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     position: relative;
 }
 
-.skills-kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 10px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-card);
-    border: 1px solid var(--line);
-    margin-bottom: var(--sp-3);
-}
-.skills-kicker .pulse-indicator {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--ac);
-    animation: radarPulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-.skills-kicker .kicker-text {
-    font-family: var(--font-mono);
-    font-size: var(--fs-3xs);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    color: var(--text-mid);
-}
-
 .skills-roadmap-link {
     display: inline-flex;
     align-items: center;
@@ -2784,6 +2854,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     background: var(--bg-card);
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
+    cursor: pointer;
     transition: border-color var(--t-normal), background var(--t-normal),
                 translate 360ms var(--ease-out);
 }
@@ -2829,6 +2900,36 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .spark-dot, .spark-ping { transform-box: fill-box; transform-origin: center; }
 .spark-dot { transition: opacity 300ms var(--ease-out) 1700ms; }
 
+/* A small drawing per project. Shapes describe the kind of work, not results,
+   so they carry no numbers and are hidden from assistive tech. */
+.proj-viz {
+    margin: calc(var(--sp-card) * -1) calc(var(--sp-card) * -1) 4px;
+    padding: 14px var(--sp-card);
+    border-bottom: 1px solid var(--line);
+    background:
+        radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px) center / 12px 12px,
+        #050506;
+    transition: border-color var(--t-normal);
+}
+.proj-card:hover .proj-viz { border-bottom-color: var(--line-strong); }
+.proj-viz svg { display: block; width: 100%; height: 104px; overflow: visible; }
+.proj-viz path { stroke: var(--viz, var(--text-lo)); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.proj-viz circle, .proj-viz rect { fill: var(--viz, var(--text-lo)); }
+.proj-viz .is-hi   { --viz: var(--text-hi); }
+.proj-viz .is-mid  { --viz: #A1A1AA; }
+.proj-viz .is-lo   { --viz: rgba(255, 255, 255, 0.34); }
+.proj-viz .is-yl   { --viz: var(--yellow); }
+.proj-viz .is-red  { --viz: var(--ac); }
+.proj-viz .is-axis { --viz: rgba(255, 255, 255, 0.28); stroke-width: 1; }
+.proj-viz .is-dash { --viz: rgba(255, 255, 255, 0.45); stroke-width: 1; stroke-dasharray: 3 4; }
+.proj-viz .is-thick { stroke-width: 2.25; }
+.proj-viz .is-area { fill: rgba(255, 255, 255, 0.07); stroke: none; }
+.proj-viz .viz-draw { stroke-dasharray: 1; }
+.proj-viz .viz-ping { fill: none; stroke: var(--ac); stroke-width: 1; }
+.viz-move, .viz-pop, .viz-grow, .viz-ping { transform-box: fill-box; transform-origin: center; }
+.viz-grow { transform-origin: center bottom; }
+.viz-grow.is-neg { transform-origin: center top; }
+
 .proj-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .proj-kind { color: var(--yellow); font-weight: 600; }
 .proj-stage {
@@ -2836,7 +2937,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     padding: 2px 7px;
     border: 1px dashed rgba(255, 255, 255, 0.25);
     border-radius: var(--radius-sm);
-    font-size: 10.5px;
+    font-size: var(--fs-3xs);
     color: var(--text-mid);
 }
 .proj-live-pill {
@@ -2844,7 +2945,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     align-items: center;
     gap: 6px;
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     font-weight: 700;
     color: var(--on-ac);
     padding: 2px 8px;
@@ -2857,7 +2958,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 
 .proj-quant-badge {
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     color: var(--text-hi);
     padding: 2px 7px;
     border-radius: var(--radius-sm);
@@ -2878,7 +2979,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .proj-metrics-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0; }
 .proj-m-pill {
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: var(--fs-3xs);
     padding: 2px 8px;
     border-radius: var(--radius-sm);
     background: rgba(255, 255, 255, 0.03);
@@ -2911,7 +3012,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     align-items: center;
     gap: 6px;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--fs-3xs);
     font-weight: 600;
     color: var(--text-hi);
     padding: 6px 12px;
@@ -3025,22 +3126,26 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 
 .footer-wordmark {
+    position: relative;
     margin-top: var(--sp-6);
     font-family: var(--font-display);
-    font-size: clamp(3.4rem, 13vw, 11rem);
+    font-size: clamp(3.4rem, 15vw, 12.4rem);
     font-weight: 700;
-    line-height: 0.85;
+    line-height: 1.1;
     letter-spacing: -0.04em;
     text-align: center;
     white-space: nowrap;
+    user-select: none;
+}
+.wordmark-text {
     background: linear-gradient(to bottom, rgba(255, 255, 255, 0.16), transparent 88%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
     color: transparent;
-    user-select: none;
-    pointer-events: none;
 }
+.wordmark-dots { position: absolute; inset: 0; pointer-events: none; }
+.footer-wordmark.has-dots .wordmark-text { visibility: hidden; }
 
 /* ==========================================================================
    Pointer Effects (Spotlight & Subtle Tilt)
@@ -3090,6 +3195,32 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     }
     .tilt.is-tilting { transition-duration: 160ms; }
     .tilt.is-tilting::after { opacity: 1; }
+}
+
+/* ==========================================================================
+   Halftone fill — hovering a quiet control prints it solid, dot by dot
+   ========================================================================== */
+@property --dot {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: -1px;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .btn.btn-secondary, .hero-social-link.hero-social-link,
+    .footer-link:not(.footer-link-primary), .proj-inspect-btn.proj-inspect-btn, .px-btn.px-btn-ghost {
+        --dot: -1px;
+        --base: var(--bg-card);
+        --fill: var(--white-solid);
+        background: radial-gradient(circle, var(--fill) var(--dot), transparent calc(var(--dot) + 0.6px))
+                    center / 7px 7px var(--base);
+        transition: --dot 380ms var(--ease-out), color 160ms linear 50ms,
+                    border-color var(--t-fast), transform var(--t-fast),
+                    translate 420ms var(--ease-spring);
+    }
+    .proj-inspect-btn.proj-inspect-btn { --fill: var(--ac); }
+    .btn.btn-secondary:hover, .hero-social-link.hero-social-link:hover,
+    .footer-link:not(.footer-link-primary):hover, .proj-inspect-btn.proj-inspect-btn:hover,
+    .px-btn.px-btn-ghost:hover { --dot: 5.6px; }
 }
 
 /* ==========================================================================
@@ -3159,6 +3290,13 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     .hero-telemetry-dock {
         animation: fade-up var(--t-reveal) var(--ease-out) both;
     }
+    /* Hold the still portrait back for a moment so the dots can take over.
+       If they never do, it simply fades in. */
+    @media (scripting: enabled) {
+        .hero-portrait-img { animation: img-in 400ms var(--ease-out) 1500ms both; }
+        .has-dots .hero-portrait-img { animation: none; opacity: 0; }
+    }
+
     .hero-portrait-stage { animation-delay: 80ms; }
     .hero-tags           { animation-delay: 140ms; }
     .hero-subtitle       { animation-delay: 340ms; }
@@ -3173,7 +3311,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     .hero-title .line:nth-child(2) .line-inner { animation-delay: 180ms; }
     .hero-title .line:nth-child(3) .line-inner { animation-delay: 260ms; }
 
-    .hero-highlight::after { animation: draw-x 650ms var(--ease-out) 850ms both; }
+    .hero-highlight::after { animation: draw-x 700ms var(--ease-out) 1650ms both; }
     .scroll-cue i::after { animation: cue-fall 2s var(--ease-out) infinite; }
 
     .stats-bar::before {
@@ -3187,6 +3325,22 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     }
     .stats-bar.in-view::before { animation: beam 1600ms var(--ease-out) 250ms both; }
     .stat-value.is-landed { animation: settle 520ms var(--ease-spring); }
+
+    @supports (animation-timeline: view()) {
+        .halftone-band {
+            animation: swell linear both;
+            animation-timeline: view();
+            animation-range: entry 0% cover 48%;
+        }
+    }
+
+    .rail-packet { animation: packet 5.2s cubic-bezier(0.5, 0, 0.4, 1) infinite; }
+    .stage[data-state="goal"] .stage-dot { animation: goal-hit 5.2s linear infinite; }
+
+    .terminal-row {
+        animation: print 240ms steps(24) both;
+        animation-delay: calc(var(--i, 0) * 110ms);
+    }
 
     .marquee-track.is-animated { animation: marquee 46s linear infinite; }
     .tool-marquee:hover .marquee-track { animation-play-state: paused; }
@@ -3202,6 +3356,30 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     .proj-card-feature.reveal:not(.in-view) .spark-dot { opacity: 0; }
     .spark-ping { animation: ping 2.4s var(--ease-out) infinite; }
 
+    .proj-card.in-view .viz-draw { animation: viz-draw 900ms var(--ease-out) both; }
+    .proj-card.in-view .viz-move { animation: viz-move 1100ms var(--ease-out) both; }
+    .proj-card.in-view .viz-pop  { animation: viz-pop 420ms var(--ease-spring) both; }
+    .proj-card.in-view .viz-grow { animation: viz-grow 560ms var(--ease-out) both; }
+    .proj-card.in-view .viz-fade { animation: viz-fade 500ms var(--ease-out) both; }
+    .proj-card.in-view :is(.viz-draw, .viz-move, .viz-pop, .viz-grow, .viz-fade) {
+        animation-delay: calc(var(--reveal-delay, 0ms) + 260ms + var(--d, 0) * 60ms);
+    }
+    .viz-ping { animation: ping 2.4s var(--ease-out) infinite; }
+
+    /* Project card <-> detail view. The page behind just cross-fades. */
+    .is-morphing .nav-logo { view-transition-name: none; }
+    .is-morphing .project-modal-backdrop, .is-morphing .project-modal-card { transition: none; }
+    .is-morphing::view-transition-old(root),
+    .is-morphing::view-transition-new(root) { animation: vt-fade 260ms linear both; }
+    .is-morphing::view-transition-old(root) { animation-direction: reverse; }
+    ::view-transition-group(project) { animation-duration: 440ms; animation-timing-function: var(--ease-out); }
+    ::view-transition-image-pair(project) { overflow: hidden; }
+    ::view-transition-old(project), ::view-transition-new(project) {
+        height: 100%; width: 100%;
+        object-fit: cover; object-position: left top;
+        animation-duration: 260ms;
+    }
+
     ::view-transition-old(root) { animation: vt-out 240ms var(--ease-out) both; }
     ::view-transition-new(root) { animation: vt-in 440ms var(--ease-out) both; }
     ::view-transition-group(site-logo) { animation-duration: 500ms; animation-timing-function: var(--ease-out); }
@@ -3213,6 +3391,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     from { opacity: 0; translate: 0 14px; }
     to   { opacity: 1; translate: 0 0; }
 }
+@keyframes img-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes line-up {
     from { translate: 0 110%; }
     to   { translate: 0 0; }
@@ -3234,6 +3413,25 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     from { scale: 0.92; }
     to   { scale: 1; }
 }
+@keyframes swell { from { --swell: 0.1; } to { --swell: 1; } }
+@keyframes packet {
+    0%   { translate: 0 0; opacity: 0; }
+    8%   { opacity: 1; }
+    78%  { opacity: 1; }
+    82%, 100% { translate: 100% 0; opacity: 0; }
+}
+@keyframes packet-down {
+    0%   { translate: 0 0; opacity: 0; }
+    8%   { opacity: 1; }
+    78%  { opacity: 1; }
+    82%, 100% { translate: 0 100%; opacity: 0; }
+}
+@keyframes goal-hit {
+    0%, 79%, 100% { box-shadow: 0 0 0 0 transparent; }
+    82% { box-shadow: 0 0 0 5px rgba(255, 230, 0, 0.45); }
+    94% { box-shadow: 0 0 0 11px transparent; }
+}
+@keyframes print { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes marquee { to { translate: -50% 0; } }
 @keyframes ping {
     0%   { opacity: 0.85; scale: 1; }
@@ -3244,6 +3442,12 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     70%  { opacity: 0.85; transform: scale(1.18); box-shadow: 0 0 0 8px rgba(255, 26, 20, 0); }
     100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 26, 20, 0); }
 }
+@keyframes viz-draw { from { stroke-dashoffset: 1; opacity: 0; } 12% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes viz-move { from { translate: var(--fx) var(--fy); opacity: 0; } 25% { opacity: 1; } to { translate: 0 0; opacity: 1; } }
+@keyframes viz-pop  { from { scale: 0; } to { scale: 1; } }
+@keyframes viz-grow { from { scale: 1 0; } to { scale: 1 1; } }
+@keyframes viz-fade { from { opacity: 0; } }
+@keyframes vt-fade  { from { opacity: 0; } to { opacity: 1; } }
 @keyframes vt-out { to   { opacity: 0; } }
 @keyframes vt-in  { from { opacity: 0; translate: 0 14px; } }
 
@@ -3460,7 +3664,9 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all var(--t-fast);
+    /* Not `all`: an inherited visibility transition would make the button
+       unfocusable at the moment the dialog opens. */
+    transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast);
 }
 .project-modal-close:hover {
     color: var(--on-ac);
@@ -3670,6 +3876,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
    Responsive Breakpoints
    ========================================================================== */
 @media (max-width: 1080px) {
+    .stage-ghost { font-size: 104px; }
     .hero-stage { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 32px; }
     .hero-telemetry-dock { grid-template-columns: minmax(0, 1fr); }
     .exp-layout { grid-template-columns: 1fr 340px; gap: 32px; }
@@ -3684,7 +3891,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 @media (max-width: 900px) {
     .hero { min-height: auto; padding: calc(var(--nav-h) + 28px) 0 56px; }
     .hero-stage { grid-template-columns: 1fr; gap: 24px; text-align: center; }
-    .hero-portrait-wrap { max-width: 300px; }
+    .hero-portrait-wrap { max-width: 260px; }
     .hero-content { align-items: center; }
     .hero-tags { justify-content: center; }
     .hero-title { max-width: 100%; }
@@ -3763,6 +3970,14 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
         background: linear-gradient(to bottom, transparent, var(--ac));
         transform-origin: center top;
     }
+    .rail-packet { inset: 0 auto 0 -1px; width: 1px; height: auto; }
+    .rail-packet::before {
+        right: auto; left: 0; top: auto; bottom: 100%;
+        width: 1px; height: 34px;
+        background: linear-gradient(to bottom, transparent, var(--yellow));
+    }
+    .rail-packet::after { left: -2px; top: -3px; }
+    .stage-ghost { display: none; }
     .stage {
         flex-direction: row;
         align-items: center;
@@ -3784,6 +3999,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 
 @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
     .rail-wrap.reveal:not(.in-view) .rail-fill { scale: 1 0; }
+    .rail-packet { animation-name: packet-down; }
     .nav-links.mobile-open .nav-link {
         animation: rise-in 360ms var(--ease-out) backwards;
         animation-delay: calc(50ms + var(--i, 0) * 45ms);
@@ -3805,7 +4021,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     .stack-lists { grid-template-columns: 1fr; }
 
     .hero-title { font-size: clamp(2.1rem, 9.5vw, 3.2rem); }
-    .hero-portrait-wrap { max-width: 240px; }
+    .hero-portrait-wrap { max-width: 220px; }
     .hero-buttons .btn { flex: 1 1 100%; justify-content: center; }
     .snapshot-visual { display: block; height: 96px; }
     .snapshot-stack-nav { flex-wrap: wrap; }
