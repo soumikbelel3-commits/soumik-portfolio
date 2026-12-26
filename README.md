@@ -8,7 +8,7 @@ An ultramodern personal portfolio with a live GitHub projects viewer and a downl
 
 ## Tech
 - Vanilla HTML, CSS, and JavaScript
-- Canvas animations (hero spiral, skills constellation)
+- Canvas animations (dot portrait, footer wordmark, data pipeline, skills constellation)
 - GitHub public REST API (no key required) for the projects viewer
 
 ## Design system
@@ -33,8 +33,20 @@ a colour or type change is a one-file edit.
   hover lift and a magnetic pull never overwrite each other. Canvas loops pause
   while offscreen or while the tab is hidden.
 
+- **Dot field**: the site's signature is noise resolving into something you can
+  read. `createDotField()` in `script.js` drives both the hero portrait and the
+  footer wordmark. The portrait `<img>` and the wordmark text stay in the page
+  as fallbacks for reduced motion, no JavaScript, or a blocked canvas read.
+  The portrait crop is defined twice, in `initPortraitDots()` and
+  `.hero-portrait-wrap`; change both together.
+- **Project drawings**: each `.proj-viz` SVG shows the kind of work, never
+  results. Keep numbers out of them.
+- **Cache busting**: bump `?v=` on `styles.css` and `script.js` in both HTML
+  files whenever either asset changes.
+
 ## Run locally
-Open `index.html` directly, or serve the folder:
+Serve the folder. (Opening `index.html` directly works too, but browsers block
+canvas reads from disk, so you get the still portrait.)
 
 ```bash
 python -m http.server 8000

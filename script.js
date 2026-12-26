@@ -106,7 +106,7 @@ function watchSize(canvas, onResize) {
 
 /* Lets the journey section talk to the constellation without either
    module knowing about the other's internals. */
-const Bus = { focusCluster: null };
+const Bus = { focusCluster: null, stopTyping: null };
 
 /* ==========================================================================
    Hero snapshot canvas — Neural Data Pipeline Visualizer
@@ -431,20 +431,317 @@ function initSnapshotTabs() {
 }
 
 /* Drive a per-frame callback only while its canvas is on screen and the tab
-   is visible. Nothing is scheduled at all otherwise. */
+   is visible. Nothing is scheduled at all otherwise. A callback can return
+   false to go to sleep; the returned function wakes it again. */
 function runWhileVisible(canvas, tick) {
     let onScreen = false, raf = 0;
-    function frame() {
+    function frame(now) {
         raf = 0;
         if (!onScreen || document.hidden) return;
-        tick();
-        raf = requestAnimationFrame(frame);
+        if (tick(now) !== false) raf = requestAnimationFrame(frame);
     }
     function kick() {
         if (onScreen && !document.hidden && !raf) raf = requestAnimationFrame(frame);
     }
     whenVisible(canvas, (vis) => { onScreen = vis; kick(); });
     document.addEventListener('visibilitychange', kick);
+    return kick;
+}
+
+/* ==========================================================================
+   Dot field — noise that resolves into something you can read
+   One engine behind the hero portrait and the footer wordmark. Every dot has
+   a home. `assemble()` flies the dots in from scattered noise, the pointer
+   pushes them aside, `ripple()` sends a shockwave through them, and
+   `setFall()` lets them come loose as their section scrolls away.
+   Once everything is home the loop stops asking for frames.
+   ========================================================================== */
+function createDotField(canvas, { build, color, accent, reach = 90, push = 13, tint = false, introMs = 1700 }) {
+    const ctx = canvas.getContext('2d');
+    let W = 0, H = 0, n = 0;
+    let hx, hy, hs;                       // home position and size
+    let ox, oy, vx, vy;                   // spring displacement from home
+    let sx, sy, seed;                     // scatter origin (0-1) and a per-dot random
+    let fall = 0, px = -1e4, py = -1e4;
+    let state = 'empty', t0 = 0, last = 0;
+    let ripples = [];
+    const hot = [];                       // indices drawn in the accent colour
+
+    function resize() {
+        const d = fitCanvas(canvas, ctx);
+        W = d.w; H = d.h;
+        const pts = build(W, H);
+        if (!pts || !pts.length) { n = 0; return; }
+        const count = pts.length / 3;
+        hx = new Float32Array(count); hy = new Float32Array(count); hs = new Float32Array(count);
+        for (let i = 0; i < count; i++) {
+            hx[i] = pts[i * 3]; hy[i] = pts[i * 3 + 1]; hs[i] = pts[i * 3 + 2];
+        }
+        if (count !== n) {
+            n = count;
+            [ox, oy, vx, vy, sx, sy, seed] = Array.from({ length: 7 }, () => new Float32Array(n));
+            for (let i = 0; i < n; i++) {
+                sx[i] = Math.random(); sy[i] = Math.random(); seed[i] = Math.random();
+            }
+        }
+        if (state === 'rest') draw(performance.now());
+    }
+
+    const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    /* Advance and paint one frame. Returns false once nothing is moving. */
+    function draw(now) {
+        const dt = Math.min(2.5, Math.max(0.2, (now - last) / 16.67));
+        last = now;
+        ctx.clearRect(0, 0, W, H);
+        if (!n || state === 'empty') return false;
+
+        if (state === 'armed') { state = 'intro'; t0 = now; }
+        const it = state === 'intro' ? Math.max(0, now - t0) / introMs : 1;
+        if (it >= 1) state = 'rest';
+
+        ripples = ripples.filter(r => now - r.t < 1100);
+        const damp = Math.pow(0.78, dt);
+        let moving = it < 1 || ripples.length > 0;
+
+        hot.length = 0;
+        ctx.fillStyle = color;
+        for (let i = 0; i < n; i++) {
+            let x = hx[i], y = hy[i], s = hs[i], red = false;
+            const k = seed[i];
+
+            if (it < 1) {
+                // Each dot leaves at its own moment; the last lands at it = 1.
+                const t = Math.min(1, Math.max(0, (it - k * 0.42) / 0.58));
+                const e = ease(t), arc = Math.sin(Math.PI * e) * (k - 0.5) * 90;
+                x = sx[i] * W + (x - sx[i] * W) * e + arc;
+                y = sy[i] * H + (y - sy[i] * H) * e - arc * 0.6;
+                s = (1.1 + (s - 1.1) * e) * Math.min(1, it * 7);
+                red = k < 0.07 && t < 0.97;
+            }
+
+            if (fall > 0) {
+                // Dots let go in random order, drifting as they drop.
+                const f = Math.min(1, Math.max(0, fall * 1.7 - k * 0.7));
+                if (f >= 1) continue;
+                y += f * f * H * 0.55;
+                x += (sx[i] - 0.5) * f * 110;
+                s *= 1 - f;
+            }
+
+            const dx = x - px, dy = y - py, d2 = dx * dx + dy * dy;
+            let wx = 0, wy = 0;
+            if (d2 < reach * reach) {
+                const d = Math.sqrt(d2) || 1, q = 1 - d / reach;
+                // Zero at the centre and the rim, so it reads as a lens passing
+                // over the dots rather than a hole punched through them.
+                const w = Math.sin(Math.PI * q) * push;
+                wx = (dx - dy * 0.6) / d * w; wy = (dy + dx * 0.6) / d * w;
+                s *= 1 + q * 0.22;
+                red = red || (tint && k < 0.22);
+            }
+            for (let r = 0; r < ripples.length; r++) {
+                const R = ripples[r], rx = x - R.x, ry = y - R.y;
+                const d = Math.sqrt(rx * rx + ry * ry) || 1;
+                const age = Math.max(0, now - R.t) / 1100, off = Math.abs(d - age * 620);
+                if (off < 46) {
+                    const p = (1 - off / 46) * (1 - age) * 3.4 * dt;
+                    vx[i] += rx / d * p; vy[i] += ry / d * p;
+                    red = red || (tint && k < 0.3);
+                }
+            }
+            vx[i] = (vx[i] + (wx - ox[i]) * 0.12 * dt) * damp;
+            vy[i] = (vy[i] + (wy - oy[i]) * 0.12 * dt) * damp;
+            ox[i] += vx[i] * dt; oy[i] += vy[i] * dt;
+            if (Math.abs(vx[i]) + Math.abs(vy[i]) > 0.02 ||
+                Math.abs(wx - ox[i]) + Math.abs(wy - oy[i]) > 0.06) moving = true;
+            else { ox[i] = wx; oy[i] = wy; vx[i] = vy[i] = 0; }
+
+            x += ox[i] - s / 2; y += oy[i] - s / 2;
+            if (red) hot.push(x, y, s);
+            else ctx.fillRect(x, y, s, s);
+        }
+        ctx.fillStyle = accent;
+        for (let i = 0; i < hot.length; i += 3) ctx.fillRect(hot[i], hot[i + 1], hot[i + 2], hot[i + 2]);
+        return moving;
+    }
+
+    watchSize(canvas, () => {
+        const r = canvas.parentElement.getBoundingClientRect();
+        if (r.width !== W || r.height !== H) resize();
+    });
+    const kick = runWhileVisible(canvas, draw);
+
+    // Client coordinates in, canvas coordinates out.
+    function local(cx, cy) {
+        const r = canvas.getBoundingClientRect();
+        return [cx - r.left, cy - r.top];
+    }
+    if (FINE_POINTER) {
+        let near = false;
+        onPointer(({ x, y, target }) => {
+            if (state === 'empty') return;
+            const [lx, ly] = target ? local(x, y) : [-1e4, -1e4];
+            const inside = lx > -reach && ly > -reach && lx < W + reach && ly < H + reach;
+            if (!inside && !near) return;
+            near = inside;
+            px = inside ? lx : -1e4; py = inside ? ly : -1e4;
+            kick();
+        });
+    }
+
+    return {
+        rebuild() { resize(); kick(); },
+        assemble() { state = 'armed'; kick(); },
+        settle() { state = 'rest'; draw(performance.now()); kick(); },
+        ripple(cx, cy) {
+            const [x, y] = local(cx, cy);
+            ripples.push({ x, y, t: performance.now() });
+            kick();
+        },
+        setFall(p) { if (p !== fall) { fall = p; kick(); } }
+    };
+}
+
+/* Turn a drawn canvas into dots: average the light in each cell, and let
+   brighter cells grow bigger dots. Throws if the canvas can't be read (the
+   page was opened straight from disk) or if the pixels are nonsense: privacy
+   modes hand back noise or solid white, which lights nearly every cell. */
+function sampleDots(ctx, w, h, cell, floor) {
+    const data = ctx.getImageData(0, 0, w, h).data;
+    const out = [];
+    for (let gy = 0; gy + cell <= h; gy += cell) {
+        for (let gx = 0; gx + cell <= w; gx += cell) {
+            let sum = 0;
+            for (let y = gy; y < gy + cell; y++) {
+                for (let x = gx; x < gx + cell; x++) {
+                    const i = (y * w + x) * 4;
+                    sum += data[i] * data[i + 3];
+                }
+            }
+            const lit = sum / (cell * cell * 65025);
+            if (lit > floor) out.push(gx + cell / 2, gy + cell / 2, Math.sqrt(lit) * cell);
+        }
+    }
+    if (out.length / 3 > 0.6 * Math.floor(w / cell) * Math.floor(h / cell)) {
+        throw new Error('canvas read blocked');
+    }
+    return out;
+}
+
+/* ==========================================================================
+   Hero portrait — the halftone, alive
+   The <img> stays in the page as the fallback; CSS fades it in by itself if
+   this never takes over (see .hero-portrait-img).
+   ========================================================================== */
+function initPortraitDots() {
+    const stage = document.querySelector('.hero-stage');
+    const wrap = stage && stage.querySelector('.hero-portrait-wrap');
+    const img = wrap && wrap.querySelector('img');
+    const canvas = stage && stage.querySelector('.hero-dots canvas');
+    if (!img || !canvas || REDUCE_MOTION) return;
+
+    // The part of the image worth showing. Keep in step with
+    // .hero-portrait-wrap / .hero-portrait-img in styles.css.
+    const CROP = { x: 196, y: 40, w: 460, h: 700 };
+
+    function start() {
+        let dots;
+        try {
+            const c = document.createElement('canvas');
+            c.width = CROP.w; c.height = CROP.h;
+            const cx = c.getContext('2d', { willReadFrequently: true });
+            cx.drawImage(img, -CROP.x, -CROP.y);
+            cx.clearRect(80, 570, 16, 16);   // one stray speck beside the neck
+            dots = sampleDots(cx, CROP.w, CROP.h, FINE_POINTER ? 3 : 4, 0.1);
+        } catch (e) { return; }
+        if (!dots.length) return;
+
+        const field = createDotField(canvas, {
+            color: token('--text-hi', '#FFFFFF'),
+            accent: token('--ac', '#FF1A14'),
+            push: 7,   // gentle: it's a face
+            build() {
+                // offset* ignores transforms, so the stage's own entrance
+                // animation can't skew where home is.
+                let left = 0, top = 0;
+                for (let el = wrap; el && el !== stage; el = el.offsetParent) {
+                    left += el.offsetLeft; top += el.offsetTop;
+                }
+                const host = canvas.parentElement, k = wrap.offsetWidth / CROP.w;
+                left -= host.offsetLeft; top -= host.offsetTop;
+                const out = new Float32Array(dots.length);
+                for (let i = 0; i < dots.length; i += 3) {
+                    out[i] = left + dots[i] * k;
+                    out[i + 1] = top + dots[i + 1] * k;
+                    out[i + 2] = dots[i + 2] * k;
+                }
+                return out;
+            }
+        });
+
+        stage.classList.add('has-dots');
+        // Arriving late, or already scrolled past: skip the entrance.
+        if (performance.now() > 2600 || window.scrollY > stage.offsetHeight * 0.5) field.settle();
+        else field.assemble();
+        if (document.fonts) document.fonts.ready.then(field.rebuild);
+
+        wrap.parentElement.addEventListener('pointerdown', (e) => field.ripple(e.clientX, e.clientY));
+
+        const onScroll = rafThrottle(() => {
+            // Measured on the portrait, not the stage: on phones the stage is
+            // far taller and the face would be gone before a dot moved.
+            const h = wrap.offsetHeight;
+            const p = (-stage.getBoundingClientRect().top - h * 0.08) / (h * 0.78);
+            field.setFall(Math.min(1, Math.max(0, p)));
+        });
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+    }
+
+    if (img.complete && img.naturalWidth) start();
+    else img.addEventListener('load', start, { once: true });
+}
+
+/* ==========================================================================
+   Footer wordmark — the page ends the way it began
+   ========================================================================== */
+function initWordmarkDots() {
+    const mark = document.querySelector('.footer-wordmark');
+    const text = mark && mark.querySelector('.wordmark-text');
+    const canvas = mark && mark.querySelector('canvas');
+    if (!text || !canvas || REDUCE_MOTION || !document.fonts) return;
+
+    document.fonts.ready.then(() => {
+        let field;
+        try { field = createDotField(canvas, {
+            color: token('--text-hi', '#FFFFFF'),
+            accent: token('--ac', '#FF1A14'),
+            reach: 120, push: 20, tint: true, introMs: 1500,
+            build(w, h) {
+                const cs = getComputedStyle(text), size = parseFloat(cs.fontSize);
+                const c = document.createElement('canvas');
+                c.width = Math.ceil(w); c.height = Math.ceil(h);
+                const cx = c.getContext('2d', { willReadFrequently: true });
+                cx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+                if ('letterSpacing' in cx) cx.letterSpacing = cs.letterSpacing;
+                cx.textAlign = 'center';
+                cx.textBaseline = 'alphabetic';
+                // Bright at the cap line, thinning out toward the baseline.
+                const base = h / 2 + size * 0.34;
+                const g = cx.createLinearGradient(0, base - size * 0.75, 0, base + size * 0.04);
+                g.addColorStop(0, 'rgba(255,255,255,0.85)');
+                g.addColorStop(1, 'rgba(255,255,255,0.1)');
+                cx.fillStyle = g;
+                cx.fillText(text.textContent, w / 2, base);
+                return sampleDots(cx, c.width, c.height, w > 900 ? 6 : w > 520 ? 4 : 3, 0.06);
+            }
+        }); } catch (e) { return; }   // the plain text wordmark stays
+        const go = () => { mark.classList.add('has-dots'); field.assemble(); };
+        if (mark.classList.contains('in-view')) go();
+        else mark.addEventListener('reveal', go, { once: true });
+        mark.addEventListener('pointerdown', (e) => field.ripple(e.clientX, e.clientY));
+    });
 }
 
 /* ==========================================================================
@@ -1605,6 +1902,7 @@ function initJourney() {
     if (!tabs.length) return;
 
     const indicator = rail.querySelector('.rail-indicator');
+    const ghost = document.querySelector('.stage-ghost');
     let current = Math.max(0, tabs.findIndex(t => t.classList.contains('is-active')));
 
     // The selection pill is sized to the selected tab and moved by
@@ -1652,6 +1950,7 @@ function initJourney() {
             panel.hidden = !on;
         });
         current = index;
+        if (ghost) ghost.style.setProperty('--stage', index);
         placeIndicator(false);
         if (focus) tabs[index].focus();
         if (Bus.focusCluster) Bus.focusCluster(tabs[index].dataset.cluster || null);
@@ -2131,6 +2430,26 @@ function initMarquee() {
     clone.setAttribute('aria-hidden', 'true');
     track.appendChild(clone);
     track.classList.add('is-animated');
+
+    // Scrolling pushes the belt along; it eases back to its own pace after.
+    const anim = track.getAnimations && track.getAnimations()[0];
+    if (!anim) return;
+    let boost = 0, lastY = window.scrollY, lastT = 0;
+    const kick = runWhileVisible(track, () => {
+        boost *= 0.94;
+        if (boost < 0.02) boost = 0;
+        anim.playbackRate = 1 + boost;
+        track.style.transform = boost ? `skewX(${(-boost * 1.1).toFixed(2)}deg)` : '';
+        return boost > 0;
+    });
+    window.addEventListener('scroll', () => {
+        const now = performance.now(), dt = Math.max(16, now - lastT);
+        const speed = Math.abs(window.scrollY - lastY) / dt;   // px per ms
+        lastY = window.scrollY; lastT = now;
+        if (dt > 200) return;                                  // first event of a new scroll
+        boost = Math.min(7, Math.max(boost, speed * 2.2));
+        kick();
+    }, { passive: true });
 }
 
 /* ==========================================================================
@@ -2154,9 +2473,13 @@ function initTypingEffect() {
     }
 
     el.textContent = '';
-    let pi = 0, ci = 0, deleting = false;
+    let pi = 0, ci = 0, deleting = false, stopped = false;
+    // Running a command takes the prompt over for good; without this the
+    // idle loop would keep typing on top of it.
+    Bus.stopTyping = () => { stopped = true; };
 
     function tick() {
+        if (stopped) return;
         const current = phrases[pi];
         if (!deleting) {
             ci++;
@@ -2375,23 +2698,6 @@ function initLiveClocks() {
 }
 
 /* ==========================================================================
-   Card Spotlight Physics (Linear/Stripe hardware-accelerated follow)
-   ========================================================================== */
-function initCardSpotlight() {
-    if (!FINE_POINTER) return;
-    const cards = document.querySelectorAll('[data-spotlight="card"]');
-    cards.forEach(card => {
-        card.addEventListener('pointermove', (e) => {
-            const rect = card.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            card.style.setProperty('--spot-x', `${x}px`);
-            card.style.setProperty('--spot-y', `${y}px`);
-        });
-    });
-}
-
-/* ==========================================================================
    Interactive Hero Terminal CLI
    ========================================================================== */
 function initInteractiveTerminal() {
@@ -2410,24 +2716,37 @@ function initInteractiveTerminal() {
         clear: ''
     };
 
+    let output = '';   // what the copy button copies
+
+    // One block per line; CSS prints them in turn.
+    function print(text) {
+        if (!responseBox) return;
+        output = text;
+        responseBox.hidden = false;
+        responseBox.replaceChildren(...text.split('\n').map((line, i) => {
+            const row = document.createElement('span');
+            row.className = 'terminal-row';
+            row.style.setProperty('--i', i);
+            row.textContent = line;
+            return row;
+        }));
+    }
+
     function runCmd(cmd, { silent = false } = {}) {
-        if (!silent) playHaptic('pop');
+        if (!silent) {
+            playHaptic('pop');
+            if (Bus.stopTyping) Bus.stopTyping();
+        }
         chips.forEach(c => c.classList.toggle('is-active', c.dataset.cmd === cmd));
 
         if (cmd === 'clear') {
-            if (responseBox) {
-                responseBox.hidden = false;
-                responseBox.textContent = '[session cleared — select --metrics, --stack, or --pipeline]';
-            }
+            print('[session cleared — select --metrics, --stack, or --pipeline]');
             if (!silent && typeTarget) typeTarget.textContent = 'turning data into decisions.';
             return;
         }
 
         if (!silent && typeTarget) typeTarget.textContent = cmd;
-        if (responseBox) {
-            responseBox.hidden = false;
-            responseBox.textContent = commands[cmd] || `command not recognized: ${cmd}`;
-        }
+        print(commands[cmd] || `command not recognized: ${cmd}`);
     }
 
     // Pre-populate metrics on load so the terminal shows real telemetry immediately.
@@ -2456,9 +2775,7 @@ function initInteractiveTerminal() {
     if (copyBtn) {
         copyBtn.addEventListener('click', () => {
             playHaptic('tap');
-            const textToCopy = responseBox && !responseBox.hidden && responseBox.textContent 
-                ? responseBox.textContent 
-                : (typeTarget ? `soumik@analytics:~$ ${typeTarget.textContent}` : 'soumik@analytics:~$ turning data into decisions.');
+            const textToCopy = output || (typeTarget ? `soumik@analytics:~$ ${typeTarget.textContent}` : 'soumik@analytics:~$ turning data into decisions.');
             navigator.clipboard.writeText(textToCopy).then(() => {
                 showToast('Terminal output copied to clipboard', '📋');
             }).catch(() => {
@@ -2522,6 +2839,27 @@ function initResumeModal() {
             showToast('Downloading Soumik_resume.pdf...', '📄');
         });
     }
+}
+
+/* ==========================================================================
+   Project drawings — replay a card's drawing when the pointer arrives
+   ========================================================================== */
+function initProjectViz() {
+    if (!FINE_POINTER || REDUCE_MOTION) return;
+    document.querySelectorAll('.proj-card').forEach(card => {
+        const viz = card.querySelector('.proj-viz');
+        if (!viz || !viz.getAnimations) return;
+        card.addEventListener('pointerenter', () => {
+            const anims = viz.getAnimations({ subtree: true })
+                .filter(a => a.effect.getComputedTiming().iterations === 1);
+            // Leave a drawing alone while it's still drawing.
+            if (anims.some(a => a.playState !== 'finished')) return;
+            anims.forEach(a => {
+                a.currentTime = Math.max(0, a.effect.getComputedTiming().delay - 260);
+                a.play();
+            });
+        });
+    });
 }
 
 /* ==========================================================================
@@ -2634,9 +2972,36 @@ function initProjectModal() {
     const closeBtn = document.getElementById('projectModalClose');
     const content = document.getElementById('projectModalContent');
 
-    function openProject(id) {
+    const modalCard = modal.querySelector('.project-modal-card');
+    let opener = null, sourceCard = null, morph = null;
+
+    /* Swap `from` for `to` with one shared-element transition. Falls back to
+       the plain CSS open/close where the API is missing, motion is reduced,
+       or the card has scrolled out of sight. */
+    function morphBetween(from, to, swap) {
+        const card = sourceCard && sourceCard.getBoundingClientRect();
+        const visible = card && card.bottom > 0 && card.top < window.innerHeight;
+        if (!document.startViewTransition || REDUCE_MOTION || !visible) { swap(); return; }
+        if (morph) morph.skipTransition();
+        const root = document.documentElement;
+        root.classList.add('is-morphing');
+        from.style.viewTransitionName = 'project';
+        const vt = morph = document.startViewTransition(() => {
+            from.style.viewTransitionName = '';
+            to.style.viewTransitionName = 'project';
+            swap();
+        });
+        vt.finished.finally(() => {
+            to.style.viewTransitionName = '';
+            if (morph === vt) { morph = null; root.classList.remove('is-morphing'); }
+        });
+    }
+
+    function openProject(id, card) {
         const p = PROJECT_DATA[id];
         if (!p) return;
+        sourceCard = card || null;
+        opener = (card && card.querySelector('.proj-inspect-btn')) || document.activeElement;
         playHaptic('chime');
 
         content.innerHTML = `
@@ -2685,23 +3050,37 @@ function initProjectModal() {
             </div>
         `;
 
-        modal.classList.add('is-open');
-        modal.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
+        morphBetween(sourceCard, modalCard, () => {
+            modal.classList.add('is-open');
+            modal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            if (closeBtn) closeBtn.focus({ preventScroll: true });
+        });
     }
 
     function closeModal() {
         playHaptic('tap');
-        modal.classList.remove('is-open');
-        modal.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = '';
+        morphBetween(modalCard, sourceCard, () => {
+            modal.classList.remove('is-open');
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+            if (opener) opener.focus({ preventScroll: true });
+        });
     }
+
+    // Keep Tab inside the open dialog.
+    modal.addEventListener('keydown', (e) => {
+        if (e.key !== 'Tab') return;
+        const items = modal.querySelectorAll('a[href], button');
+        const first = items[0], end = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); end.focus(); }
+        else if (!e.shiftKey && document.activeElement === end) { e.preventDefault(); first.focus(); }
+    });
 
     document.querySelectorAll('.proj-inspect-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
-            const id = btn.dataset.projectId;
-            openProject(id);
+            openProject(btn.dataset.projectId, btn.closest('.proj-card'));
         });
     });
 
@@ -2709,7 +3088,7 @@ function initProjectModal() {
         card.addEventListener('click', (e) => {
             if (e.target.closest('a') || e.target.closest('button')) return;
             const id = card.dataset.projectId;
-            if (id) openProject(id);
+            if (id) openProject(id, card);
         });
     });
 
@@ -2942,6 +3321,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initMarquee();
     initSpotlight();
     initScrollReveal();
+    initPortraitDots();
+    initWordmarkDots();
     initTypingEffect();
     animateCounters();
     initSpiralCanvas();
@@ -2954,9 +3335,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initCursorGlow();
     initAudioHaptics();
     initLiveClocks();
-    initCardSpotlight();
     initInteractiveTerminal();
     initResumeModal();
+    initProjectViz();
     initProjectModal();
     initCommandPalette();
 });
